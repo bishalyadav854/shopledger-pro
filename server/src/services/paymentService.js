@@ -11,7 +11,9 @@ export const recordPayment = async (shopId, userId, data) => {
     throw new ApiError(400, 'This invoice is already fully paid');
   }
 
-  const amount = Math.min(data.amount, invoice.pendingAmount);
+  const amount = Number(data.amount);
+  if (!Number.isFinite(amount) || amount <= 0) throw new ApiError(400, 'Payment amount must be greater than zero');
+  if (amount > invoice.pendingAmount) throw new ApiError(400, 'Payment amount cannot exceed the outstanding balance');
 
   const payment = await Payment.create({
     shop: shopId,

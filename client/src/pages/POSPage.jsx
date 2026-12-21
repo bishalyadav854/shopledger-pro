@@ -3,10 +3,13 @@ import { FiShoppingCart, FiTrash2, FiPrinter, FiSearch, FiPlusCircle } from 'rea
 import { productService } from '../services/productService';
 import { invoiceService } from '../services/invoiceService';
 import { settingsService } from '../services/settingsService';
-
+import BarcodeScanner from '../components/BarcodeScanner';
+import { shareInvoice, getWhatsAppShareUrl } from '../utils/shareInvoice';
+import toast from 'react-hot-toast';
 const money = (v) => `₹${Number(v || 0).toFixed(2)}`;
 
 export default function POSPage() {
+  const [lastInvoice, setLastInvoice] = useState(null);
   const [barcode, setBarcode] = useState('');
   const [items, setItems] = useState([]);
   const [manualName, setManualName] = useState('');
@@ -67,6 +70,7 @@ export default function POSPage() {
       const payload = { items: items.map(({ product, name, price, quantity, discount }) => ({ ...(product ? { product } : {}), name, price, quantity, discount: discount || 0 })), taxPercent: Number(taxPercent) || 0, paidAmount: paid, ...(due > 0 ? { customerDetails } : {}) };
       const response = await invoiceService.create(payload);
       const invoice = response.data.data;
+      setLastInvoice(invoice);
       setMessage(`Sale saved as ${invoice.invoiceNumber || 'invoice'}. ${due > 0 ? 'Pending customer balance recorded.' : 'Payment complete.'}`);
       printReceipt(invoice);
       setItems([]); setPaidAmount(''); setCustomerDetails({ name: '', mobile: '' }); setPendingMode(false);
@@ -88,10 +92,40 @@ export default function POSPage() {
     <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-sm text-indigo-300">Counter · Walk-in sales</p><h1 className="text-3xl font-bold">Quick POS</h1><p className="mt-1 text-slate-400">Scan, add items, collect payment and print. Customer details are optional for fully paid sales.</p></div><div className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-3"><span className="text-xs text-slate-400">Current total</span><p className="text-2xl font-bold">{money(total)}</p></div></div>
     {message && <div role="status" className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 text-sm">{message}</div>}
     <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,.8fr)]">
-      <section className="space-y-5 rounded-2xl border border-slate-700 bg-slate-800/60 p-5"><h2 className="text-lg font-semibold flex items-center gap-2"><FiShoppingCart/> Add items</h2><form className="flex gap-2" onSubmit={e => { e.preventDefault(); addProductByBarcode(); }}><input ref={barcodeRef} value={barcode} onChange={e=>setBarcode(e.target.value)} placeholder="Scan barcode and press Enter" className="min-w-0 flex-1 rounded-xl border border-slate-600 bg-slate-900 px-4 py-3 outline-none focus:border-indigo-400"/><button className="rounded-xl bg-indigo-600 px-4 py-3 font-medium hover:bg-indigo-500">Scan / Find</button></form><p className="text-xs text-slate-400">USB scanners usually type the code and press Enter. Camera scanning can be added using the existing BarcodeScanner component if supported by the browser.</p>
+      <section className="space-y-5 rounded-2xl border border-slate-700 bg-slate-800/60 p-5"><h2 className="text-lg font-semibold flex items-center gap-2"><FiShoppingCart/> Add items</h2><BarcodeScanner
+  label="Scan product into Quick POS"
+  placeholder="Enter barcode or scan with camera"
+  onScan={addProductByBarcode}
+/><p className="text-xs text-slate-400">USB scanners usually type the code and press Enter. Camera scanning can be added using the existing BarcodeScanner component if supported by the browser.</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_110px_90px_auto]"><input value={manualName} onChange={e=>setManualName(e.target.value)} placeholder="Manual item name" className="rounded-xl border border-slate-600 bg-slate-900 px-3 py-2"/><input type="number" min="0" step="0.01" value={manualPrice} onChange={e=>setManualPrice(e.target.value)} placeholder="Price ₹" className="rounded-xl border border-slate-600 bg-slate-900 px-3 py-2"/><input type="number" min="0.01" step="0.01" value={manualQty} onChange={e=>setManualQty(e.target.value)} placeholder="Qty" className="rounded-xl border border-slate-600 bg-slate-900 px-3 py-2"/><button type="button" onClick={addManual} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-600 px-3 py-2 hover:bg-slate-700"><FiPlusCircle/> Add</button></div>
       <div className="overflow-x-auto rounded-xl border border-slate-700"><table className="w-full min-w-[560px] text-sm"><thead className="bg-slate-900/70 text-slate-400"><tr><th className="p-3 text-left">Product</th><th className="p-3 text-right">Price</th><th className="p-3 text-center">Qty</th><th className="p-3 text-right">Amount</th><th className="p-3"></th></tr></thead><tbody>{items.map((item,index)=><tr key={`${item.product || item.name}-${index}`} className="border-t border-slate-700"><td className="p-3">{item.name}{item.stock !== undefined && <div className="text-xs text-slate-500">Stock: {item.stock}</div>}</td><td className="p-3 text-right">{money(item.price)}</td><td className="p-3 text-center"><input type="number" min="0.01" step="0.01" value={item.quantity} onChange={e=>updateQty(index,e.target.value)} className="w-20 rounded-lg bg-slate-900 p-2 text-center"/></td><td className="p-3 text-right">{money(item.price*item.quantity)}</td><td className="p-3"><button aria-label="Remove item" onClick={()=>setItems(prev=>prev.filter((_,i)=>i!==index))} className="text-rose-400"><FiTrash2/></button></td></tr>)}{!items.length && <tr><td colSpan="5" className="p-10 text-center text-slate-500">No items yet. Scan a barcode or add an item manually.</td></tr>}</tbody></table></div></section>
       <section className="space-y-5 rounded-2xl border border-slate-700 bg-slate-800/60 p-5"><h2 className="text-lg font-semibold">Payment & invoice</h2><label className="block text-sm text-slate-400">Tax / GST (%)<input type="number" min="0" max="100" step="0.01" value={taxPercent} onChange={e=>setTaxPercent(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3 py-3 text-white"/></label><div className="space-y-2 rounded-xl bg-slate-900/70 p-4"><p className="flex justify-between text-sm"><span className="text-slate-400">Subtotal</span><span>{money(subtotal)}</span></p><p className="flex justify-between text-sm"><span className="text-slate-400">Tax</span><span>{money(tax)}</span></p><p className="flex justify-between border-t border-slate-700 pt-3 text-lg font-bold"><span>Total</span><span>{money(total)}</span></p></div><label className="block text-sm text-slate-400">Amount received (leave blank for full payment)<input type="number" min="0" max={total} step="0.01" value={paidAmount} onChange={e=>{setPaidAmount(e.target.value);setPendingMode(Number(e.target.value||total)<total)}} placeholder={money(total)} className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3 py-3 text-white"/></label>{pendingMode && <div className="space-y-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4"><h3 className="font-semibold text-amber-200">Pending payment — customer details required</h3><input value={customerDetails.name} onChange={e=>setCustomerDetails(p=>({...p,name:e.target.value}))} placeholder="Customer name *" className="w-full rounded-xl border border-slate-600 bg-slate-900 px-3 py-2"/><input value={customerDetails.mobile} onChange={e=>setCustomerDetails(p=>({...p,mobile:e.target.value}))} placeholder="Mobile number *" className="w-full rounded-xl border border-slate-600 bg-slate-900 px-3 py-2"/><p className="text-xs text-slate-400">Customer is added to the pending ledger only when a balance remains.</p></div>}<button disabled={busy || !items.length} onClick={finishSale} className="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Saving sale…' : 'Save sale & print invoice'}</button><button onClick={()=>{setItems([]);setPaidAmount('');setMessage('Draft cleared.');barcodeRef.current?.focus()}} className="w-full rounded-xl border border-slate-600 px-4 py-3 text-slate-300 hover:bg-slate-700">Clear draft</button><p className="text-xs text-slate-500">Stock changes only after the backend successfully saves the invoice. Manual items are not inventory-tracked.</p></section>
+      {lastInvoice && (
+  <div className="flex flex-col sm:flex-row gap-3 rounded-xl border border-slate-700 bg-slate-900 p-4">
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await shareInvoice(lastInvoice, settings.shopName);
+        } catch {
+          toast.error('Unable to share this invoice.');
+        }
+      }}
+      className="btn-primary flex-1"
+    >
+      Share bill / Quick Share
+    </button>
+
+    <a
+      href={getWhatsAppShareUrl(lastInvoice, settings.shopName)}
+      target="_blank"
+      rel="noreferrer"
+      className="btn-secondary flex-1 text-center"
+    >
+      Share on WhatsApp
+    </a>
+  </div>
+)}
     </div>
   </div>;
 }

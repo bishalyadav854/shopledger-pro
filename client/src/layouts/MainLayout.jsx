@@ -5,6 +5,7 @@ import { logout } from '../store/slices/authSlice';
 import { FiMenu, FiX, FiHome, FiUsers, FiPackage, FiFileText, FiDollarSign, FiBarChart2, FiSettings, FiLogOut, FiBell, FiUser, FiChevronDown, FiGrid, FiShoppingCart, FiAlertTriangle, FiClock } from 'react-icons/fi';
 import { productService } from '../services/productService';
 import { invoiceService } from '../services/invoiceService';
+import BrandFooter from '../components/BrandFooter';
 
 const navItems = [
   { path: '/dashboard', label: 'Dashboard', icon: FiHome },
@@ -49,7 +50,7 @@ export default function MainLayout({ children }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex">
+    <div className="min-h-screen bg-black text-white flex">
       {/* Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-50 w-72 bg-slate-800/50 border-r border-slate-700/50 backdrop-blur-xl transform transition-transform duration-300 lg:translate-x-0 ${
@@ -60,9 +61,13 @@ export default function MainLayout({ children }) {
           {/* Logo */}
           <div className="p-6 border-b border-slate-700/50">
             <Link to="/dashboard" className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg">
-                SL
-              </div>
+            <div className="flex items-center min-w-0">
+             <img
+              src="/favicon.png"
+              alt="ShopLedger Pro"
+              className="block w-[190px] h-[58px] object-contain"
+             />
+            </div>
               <div>
                 <h1 className="text-xl font-bold gradient-text">ShopLedger</h1>
                 <p className="text-xs text-slate-500">Pro</p>
@@ -207,6 +212,7 @@ export default function MainLayout({ children }) {
         <main className="flex-1 p-4 lg:p-8">
           {children}
         </main>
+        <BrandFooter />
       </div>
     </div>
   );

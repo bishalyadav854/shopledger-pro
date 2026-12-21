@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { FiFileText, FiUsers, FiDollarSign, FiBarChart2, FiShield, FiCloud, FiPrinter, FiSmartphone, FiArrowRight, FiCheckCircle, FiStar, FiTrendingUp, FiGrid } from 'react-icons/fi';
+import BrandFooter from '../components/BrandFooter';
 
 const features = [
   {
@@ -79,9 +80,11 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <Link to="/" className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg">
-                SL
-              </div>
+              <img
+               src="/favicon.png"
+               alt="ShopLedger Pro"
+               className="flex items-center justify-between h-16"
+              />
               <div>
                 <h1 className="text-xl font-bold gradient-text">ShopLedger</h1>
                 <p className="text-xs text-slate-500">Pro</p>
@@ -318,26 +321,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-800/50 py-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">
-                SL
-              </div>
-              <span className="text-sm text-slate-500">
-                © 2026 ShopLedger Pro. All rights reserved to Bishal Kumar Yadav.
-              </span>
-            </div>
-            <div className="flex items-center gap-6">
-              <a href="#" className="text-sm text-slate-500 hover:text-white transition-colors">Privacy Policy</a>
-              <a href="#" className="text-sm text-slate-500 hover:text-white transition-colors">Terms of Service</a>
-              <a href="#" className="text-sm text-slate-500 hover:text-white transition-colors">Contact</a>
-            </div>
-          </div>
-        </div>
-      </footer>
+      <BrandFooter />
     </div>
   );
 }

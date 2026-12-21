@@ -26,14 +26,17 @@
     "mongoose": "^8.3.0",
     "morgan": "^1.10.0",
     "multer": "^1.4.5-lts.1",
-    "nodemailer": "^6.9.13",
     "pdfkit": "^0.15.0",
     "qrcode": "^1.5.3",
     "xss-clean": "^0.1.4"
   },
   "devDependencies": {
     "eslint": "^8.57.0",
+    "eslint-config-prettier": "^10.1.8",
     "nodemon": "^3.1.0",
     "prettier": "^3.2.5"
+  },
+  "overrides": {
+    "minimatch": "11.0.8"
   }
 }

@@ -13,10 +13,11 @@ router
   .get(invoiceController.listInvoices)
   .post(invoiceRules, validate, authorize('admin', 'manager'), invoiceController.createInvoice);
 
+router.put('/:id/status', invoiceController.updateInvoiceStatus);
+
 router
   .route('/:id')
   .get(invoiceController.getInvoice)
-  .put(invoiceController.updateInvoiceStatus)
   .delete(authorize('admin'), invoiceController.deleteInvoice);
 
 export default router;

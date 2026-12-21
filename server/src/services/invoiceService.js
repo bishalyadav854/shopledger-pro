@@ -2,6 +2,7 @@ import Invoice from '../models/Invoice.js';
 import Customer from '../models/Customer.js';
 import Product from '../models/Product.js';
 import Counter from '../models/Counter.js';
+import Payment from '../models/Payment.js';
 import Settings from '../models/Settings.js';
 import { ApiError } from '../utils/ApiError.js';
 import { calculateInvoiceTotals } from '../utils/money.js';
@@ -49,6 +50,7 @@ export const createInvoice = async (shopId, userId, data) => {
 
   const paidAmount = Number(data.paidAmount || 0);
   if (!Number.isFinite(paidAmount) || paidAmount < 0) throw new ApiError(400, 'Paid amount must be a non-negative number');
+  if (paidAmount > grandTotal) throw new ApiError(400, 'Paid amount cannot exceed the invoice total');
   const pendingAmount = Math.round((grandTotal - paidAmount) * 100) / 100;
   const status = pendingAmount <= 0 ? 'paid' : paidAmount > 0 ? 'partial' : 'pending';
 
@@ -146,17 +148,25 @@ export const getInvoice = async (shopId, id) => {
 };
 
 export const updateInvoiceStatus = async (shopId, id, { status }) => {
-  if (!['paid', 'partial', 'pending'].includes(status)) {
-    throw new ApiError(400, 'Invalid status');
-  }
+  if (!['paid', 'partial', 'pending'].includes(status)) throw new ApiError(400, 'Invalid status');
   const invoice = await getInvoice(shopId, id);
-  invoice.status = status;
-  await invoice.save();
+  const calculatedStatus = invoice.pendingAmount <= 0 ? 'paid' : invoice.paidAmount > 0 ? 'partial' : 'pending';
+  if (status !== calculatedStatus) {
+    throw new ApiError(400, 'Invoice status is calculated from its payment balance. Record a payment to change it.');
+  }
+  if (invoice.status !== calculatedStatus) {
+    invoice.status = calculatedStatus;
+    await invoice.save();
+  }
   return invoice;
 };
 
 export const deleteInvoice = async (shopId, id) => {
   const invoice = await getInvoice(shopId, id);
+  const paymentCount = await Payment.countDocuments({ shop: shopId, invoice: invoice._id });
+  if (invoice.paidAmount > 0 || paymentCount > 0) {
+    throw new ApiError(409, 'Invoices with recorded payments cannot be deleted. Use a refund or void workflow instead.');
+  }
   // Restore customer ledger
   if (invoice.customer) await Customer.updateOne(
     { _id: invoice.customer, shop: shopId },

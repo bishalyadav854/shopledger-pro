@@ -462,11 +462,16 @@ export default function InvoicesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60" onClick={() => setViewInvoice(null)} />
           <div className={`invoice-printable relative bg-white rounded-2xl w-full ${settings?.printerType === 'thermal80mm' ? 'max-w-[80mm] p-4' : 'max-w-2xl p-8'} shadow-2xl text-slate-900 max-h-[92vh] overflow-y-auto`}>
-            <div className="flex items-start justify-between mb-6 print:hidden">
+            <div className="flex items-start justify-between gap-4 mb-6">
               <div>
                 <h2 className="text-xl font-bold">{settings?.shopName || 'Shop'}</h2>
                 <p className="text-sm text-slate-500">{settings?.address || ''}</p>
-                <p className="text-sm text-slate-500">GST: {settings?.gstNumber || '—'}</p>
+                <p className="text-sm text-slate-500">PAN: {settings?.panNumber || '—'}</p>
+                {settings?.vatRegistered && <p className="text-sm text-slate-500">VAT No.: {settings?.gstNumber || '—'}</p>}
+                {settings?.businessRegistrationNumber && <p className="text-sm text-slate-500">Reg. No.: {settings.businessRegistrationNumber}</p>}
+                {settings?.businessType && <p className="text-sm text-slate-500">{settings.businessType}</p>}
+                {settings?.phone && <p className="text-sm text-slate-500">Tel: {settings.phone}</p>}
+                <p className="text-sm text-slate-500">{[settings?.municipality, settings?.wardNumber ? `Ward ${settings.wardNumber}` : '', settings?.district, settings?.province].filter(Boolean).join(', ')}</p>
               </div>
               <div className="text-right">
                 <p className="text-lg font-bold">{viewInvoice.invoiceNumber}</p>

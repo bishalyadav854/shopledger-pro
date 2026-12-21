@@ -20,7 +20,9 @@ export const setRefreshTokenCookie = (res, token) => {
   res.cookie('refreshToken', token, {
     httpOnly: true,
     secure: env.nodeEnv === 'production',
-    sameSite: 'strict',
+    // Production browser traffic is proxied through the Vercel app origin,
+    // keeping this cookie first-party and compatible with SameSite=Lax.
+    sameSite: 'lax',
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
     path: '/api/auth',
   });

@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
@@ -21,29 +22,30 @@ import dashboardRoutes from './routes/dashboardRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1); // Render runs behind a reverse proxy.
 
 // Security & parsing middleware
 app.use(helmet());
 
 // ✅ Configure CORS here (before routes and parsing middleware)
-const allowedOrigins = [
-  env.clientUrl,
-  'https://shopledger-pro.vercel.app', // Update with your actual Vercel URL
+const allowedOrigins = new Set([
+  ...env.clientUrls,
   'http://localhost:5173',
-].filter(Boolean); // removes undefined/null entries
+  'http://127.0.0.1:5173',
+]);
 
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // allow requests with no origin (like mobile apps, curl, or Postman)
-      if (!origin || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error('Blocked by CORS policy'));
-    },
-    credentials: true,
-  })
-);
+app.use(cors({
+  origin: (origin, callback) => {
+    // Requests without Origin are used by health checks, server tools and native clients.
+    if (!origin || allowedOrigins.has(origin.replace(/\/$/, ''))) return callback(null, true);
+    return callback(new Error(`Origin not allowed by CORS: ${origin}`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  optionsSuccessStatus: 204,
+}));
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
@@ -64,9 +66,27 @@ const apiLimiter = rateLimit({
   message: { success: false, message: 'Too many requests, please try again later' },
 });
 app.use('/api', apiLimiter);
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 12,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, message: 'Too many authentication attempts. Please try again later.' },
+});
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
 
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ success: true, message: 'ShopLedger Pro API is running' });
+  const database = mongoose.connection.readyState === 1 ? 'connected' : 'disconnected';
+  const healthy = database === 'connected';
+  res.status(healthy ? 200 : 503).json({
+    success: healthy,
+    message: healthy ? 'ShopLedger Pro API is healthy' : 'Database is not connected',
+    database,
+    environment: env.nodeEnv,
+    timestamp: new Date().toISOString(),
+  });
 });
 
 app.use('/api/auth', authRoutes);

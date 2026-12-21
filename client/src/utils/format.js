@@ -1,4 +1,4 @@
-export const formatCurrency = (value, currency = 'INR') => {
+export const formatCurrency = (value, currency = 'NPR') => {
   const num = Number(value) || 0;
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',

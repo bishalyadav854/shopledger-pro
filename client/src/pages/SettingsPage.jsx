@@ -16,9 +16,17 @@ import { settingsService } from '../services/settingsService';
 const emptySettings = {
   shopName: '',
   gstNumber: '',
+  panNumber: '',
+  businessRegistrationNumber: '',
+  businessType: '',
+  province: '',
+  district: '',
+  municipality: '',
+  wardNumber: '',
+  vatRegistered: false,
   invoicePrefix: 'INV',
   taxPercentDefault: 0,
-  currency: 'INR',
+  currency: 'NPR',
   printerType: 'a4',
   address: '',
   phone: '',
@@ -34,9 +42,17 @@ const getProfileFromUser = (user = {}) => ({
 const getSettingsFromResponse = (settings = {}) => ({
   shopName: settings.shopName || '',
   gstNumber: settings.gstNumber || '',
+  panNumber: settings.panNumber || '',
+  businessRegistrationNumber: settings.businessRegistrationNumber || '',
+  businessType: settings.businessType || '',
+  province: settings.province || '',
+  district: settings.district || '',
+  municipality: settings.municipality || '',
+  wardNumber: settings.wardNumber || '',
+  vatRegistered: Boolean(settings.vatRegistered),
   invoicePrefix: settings.invoicePrefix || 'INV',
   taxPercentDefault: settings.taxPercentDefault ?? 0,
-  currency: settings.currency || 'INR',
+  currency: settings.currency || 'NPR',
   printerType: settings.printerType || 'a4',
   address: settings.address || '',
   phone: settings.phone || '',
@@ -279,6 +295,13 @@ export default function SettingsPage() {
         invoicePrefix: formData.invoicePrefix.trim(),
         taxPercentDefault: tax,
         gstNumber: formData.gstNumber.trim(),
+        panNumber: formData.panNumber.trim(),
+        businessRegistrationNumber: formData.businessRegistrationNumber.trim(),
+        businessType: formData.businessType.trim(),
+        province: formData.province.trim(),
+        district: formData.district.trim(),
+        municipality: formData.municipality.trim(),
+        wardNumber: formData.wardNumber.trim(),
         address: formData.address.trim(),
         phone: formData.phone.trim(),
       };
@@ -499,7 +522,7 @@ export default function SettingsPage() {
                   htmlFor="settings-gst"
                   className="block text-sm text-slate-400 mb-1.5"
                 >
-                  GST Number
+                  VAT Registration Number (if registered)
                 </label>
 
                 <input
@@ -534,6 +557,19 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div><label htmlFor="settings-pan" className="block text-sm text-slate-400 mb-1.5">PAN Number (Nepal)</label><input id="settings-pan" name="panNumber" value={formData.panNumber} onChange={handleChange} className="input-modern" placeholder="Enter PAN number" maxLength={30} /></div>
+              <div><label htmlFor="settings-registration" className="block text-sm text-slate-400 mb-1.5">Business Registration No.</label><input id="settings-registration" name="businessRegistrationNumber" value={formData.businessRegistrationNumber} onChange={handleChange} className="input-modern" placeholder="Registration certificate number" maxLength={60} /></div>
+            </div>
+            <div><label htmlFor="settings-business-type" className="block text-sm text-slate-400 mb-1.5">Business Type</label><input id="settings-business-type" name="businessType" value={formData.businessType} onChange={handleChange} className="input-modern" placeholder="Retail, grocery, electronics, etc." maxLength={80} /></div>
+            <div className="grid grid-cols-2 gap-4">
+              <div><label htmlFor="settings-province" className="block text-sm text-slate-400 mb-1.5">Province</label><input id="settings-province" name="province" value={formData.province} onChange={handleChange} className="input-modern" placeholder="Province" maxLength={80} /></div>
+              <div><label htmlFor="settings-district" className="block text-sm text-slate-400 mb-1.5">District</label><input id="settings-district" name="district" value={formData.district} onChange={handleChange} className="input-modern" placeholder="District" maxLength={80} /></div>
+              <div><label htmlFor="settings-municipality" className="block text-sm text-slate-400 mb-1.5">Municipality / Rural Municipality</label><input id="settings-municipality" name="municipality" value={formData.municipality} onChange={handleChange} className="input-modern" placeholder="Municipality" maxLength={100} /></div>
+              <div><label htmlFor="settings-ward" className="block text-sm text-slate-400 mb-1.5">Ward No.</label><input id="settings-ward" name="wardNumber" value={formData.wardNumber} onChange={handleChange} className="input-modern" placeholder="Ward" maxLength={10} /></div>
+            </div>
+            <label className="flex items-center gap-3 text-sm text-neutral-300"><input type="checkbox" name="vatRegistered" checked={formData.vatRegistered} onChange={(e) => setFormData((current) => ({ ...current, vatRegistered: e.target.checked }))} className="h-4 w-4 accent-white" /> VAT registered business</label>
+            <p className="text-xs text-neutral-500">Enter the tax and registration details exactly as issued by the relevant Nepal authority. ShopLedger does not verify legal registration.</p>
             <div>
               <label
                 htmlFor="settings-address"

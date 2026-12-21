@@ -3,7 +3,15 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { register, reset } from '../store/slices/authSlice';
 import toast from 'react-hot-toast';
-import { FiUser, FiMail, FiLock, FiEye, FiEyeOff, FiArrowRight, FiShoppingBag } from 'react-icons/fi';
+import BrandFooter from '../components/BrandFooter';
+import {
+  FiUser,
+  FiMail,
+  FiEye,
+  FiEyeOff,
+  FiArrowRight,
+  FiShoppingBag,
+} from 'react-icons/fi';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -26,163 +34,221 @@ export default function RegisterPage() {
     if (isError) {
       toast.error(message);
     }
+
     if (isSuccess) {
       toast.success('Account created successfully!');
       navigate('/dashboard');
     }
+
     dispatch(reset());
   }, [isError, isSuccess, message, navigate, dispatch]);
 
   const validateForm = () => {
     const newErrors = {};
+
     if (!formData.name.trim()) {
       newErrors.name = 'Name is required';
     }
-    if (!formData.email) {
+
+    if (!formData.shopName.trim()) {
+      newErrors.shopName = 'Shop name is required';
+    }
+
+    if (!formData.email.trim()) {
       newErrors.email = 'Email is required';
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
       newErrors.email = 'Please enter a valid email';
     }
+
     if (!formData.password) {
       newErrors.password = 'Password is required';
     } else if (formData.password.length < 6) {
       newErrors.password = 'Password must be at least 6 characters';
     }
-    if (!formData.shopName.trim()) {
-      newErrors.shopName = 'Shop name is required';
-    }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (errors[e.target.name]) {
-      setErrors({ ...errors, [e.target.name]: '' });
+    const { name, value } = e.target;
+
+    setFormData((current) => ({ ...current, [name]: value }));
+
+    if (errors[name]) {
+      setErrors((current) => ({ ...current, [name]: '' }));
     }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+
     if (validateForm()) {
       dispatch(register(formData));
     }
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 relative overflow-hidden">
+    <div className="auth-shell relative flex min-h-screen flex-col items-center justify-center p-4">
       {/* Background decoration */}
-      <div className="absolute inset-0 bg-grid opacity-20" />
-      <div className="absolute top-20 -right-20 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl" />
-      <div className="absolute bottom-20 -left-20 w-72 h-72 bg-green-500/10 rounded-full blur-3xl" />
+      <div className="bg-grid pointer-events-none absolute inset-0 opacity-20" />
+      <div className="pointer-events-none absolute -right-20 top-20 h-72 w-72 rounded-full bg-indigo-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute -left-20 bottom-20 h-72 w-72 rounded-full bg-green-500/10 blur-3xl" />
 
-      <div className="relative w-full max-w-md">
+      <div className="relative z-10 w-full max-w-md py-8">
         {/* Logo */}
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-500/25">
-              SL
-            </div>
+        <div className="mb-8 text-center">
+          <Link to="/" className="mb-6 inline-flex items-center gap-3">
+            <img
+              src="/favicon.png"
+              alt="ShopLedger Pro"
+              className="h-12 w-12 rounded-xl object-contain"
+            />
             <div>
-              <h1 className="text-2xl font-bold gradient-text">ShopLedger</h1>
+              <h1 className="gradient-text text-2xl font-bold">ShopLedger</h1>
               <p className="text-xs text-slate-500">Pro</p>
             </div>
           </Link>
+
           <h2 className="text-2xl font-bold text-white">Create Your Account</h2>
-          <p className="text-slate-500 mt-2">Start managing your shop professionally</p>
+          <p className="mt-2 text-slate-500">
+            Start managing your shop professionally
+          </p>
         </div>
 
         {/* Register Form */}
-        <div className="glass rounded-2xl p-8">
+        <div className="auth-card rounded-2xl p-6 sm:p-8">
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Name */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label
+                htmlFor="register-name"
+                className="mb-2 block text-sm font-medium text-slate-300"
+              >
                 Your Name
               </label>
+
               <div className="relative">
-                <FiUser className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                <FiUser
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-slate-500"
+                />
                 <input
+                  id="register-name"
                   type="text"
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
                   placeholder="Rajesh Kumar"
-                  className={`input-modern pl-11 ${errors.name ? 'error' : ''}`}
+                  className={`input-modern !pl-12 ${errors.name ? 'error' : ''}`}
+                  autoComplete="name"
                 />
               </div>
+
               {errors.name && (
-                <p className="text-red-400 text-xs mt-1.5">{errors.name}</p>
+                <p className="mt-1.5 text-xs text-red-400">{errors.name}</p>
               )}
             </div>
 
             {/* Shop Name */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label
+                htmlFor="register-shop-name"
+                className="mb-2 block text-sm font-medium text-slate-300"
+              >
                 Shop Name
               </label>
+
               <div className="relative">
-                <FiShoppingBag className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                <FiShoppingBag
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-slate-500"
+                />
                 <input
+                  id="register-shop-name"
                   type="text"
                   name="shopName"
                   value={formData.shopName}
                   onChange={handleChange}
                   placeholder="Rajesh Electronics"
-                  className={`input-modern pl-11 ${errors.shopName ? 'error' : ''}`}
+                  className={`input-modern !pl-12 ${errors.shopName ? 'error' : ''}`}
+                  autoComplete="organization"
                 />
               </div>
+
               {errors.shopName && (
-                <p className="text-red-400 text-xs mt-1.5">{errors.shopName}</p>
+                <p className="mt-1.5 text-xs text-red-400">{errors.shopName}</p>
               )}
             </div>
 
             {/* Email */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label
+                htmlFor="register-email"
+                className="mb-2 block text-sm font-medium text-slate-300"
+              >
                 Email Address
               </label>
+
               <div className="relative">
-                <FiMail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                <FiMail
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 z-10 h-5 w-5 -translate-y-1/2 text-slate-500"
+                />
                 <input
+                  id="register-email"
                   type="email"
                   name="email"
                   value={formData.email}
                   onChange={handleChange}
                   placeholder="rajesh@shop.com"
-                  className={`input-modern pl-11 ${errors.email ? 'error' : ''}`}
+                  className={`input-modern !pl-12 ${errors.email ? 'error' : ''}`}
+                  autoComplete="email"
                 />
               </div>
+
               {errors.email && (
-                <p className="text-red-400 text-xs mt-1.5">{errors.email}</p>
+                <p className="mt-1.5 text-xs text-red-400">{errors.email}</p>
               )}
             </div>
 
             {/* Password */}
             <div>
-              <label className="block text-sm font-medium text-slate-300 mb-2">
+              <label
+                htmlFor="register-password"
+                className="mb-2 block text-sm font-medium text-slate-300"
+              >
                 Password
               </label>
+
               <div className="relative">
-                <FiLock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
                 <input
+                  id="register-password"
                   type={showPassword ? 'text' : 'password'}
                   name="password"
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="Create a strong password"
-                  className={`input-modern pl-11 pr-11 ${errors.password ? 'error' : ''}`}
+                  className={`input-modern !pr-12 ${errors.password ? 'error' : ''}`}
+                  autoComplete="new-password"
                 />
+
                 <button
                   type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
+                  onClick={() => setShowPassword((current) => !current)}
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-500 transition-colors hover:text-slate-300"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? <FiEyeOff className="w-5 h-5" /> : <FiEye className="w-5 h-5" />}
+                  {showPassword ? (
+                    <FiEyeOff className="h-5 w-5" />
+                  ) : (
+                    <FiEye className="h-5 w-5" />
+                  )}
                 </button>
               </div>
+
               {errors.password && (
-                <p className="text-red-400 text-xs mt-1.5">{errors.password}</p>
+                <p className="mt-1.5 text-xs text-red-400">{errors.password}</p>
               )}
             </div>
 
@@ -190,14 +256,14 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="btn-primary w-full flex items-center justify-center gap-2 text-lg"
+              className="btn-primary flex w-full items-center justify-center gap-2 text-lg"
             >
               {isLoading ? (
-                <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <div className="h-6 w-6 animate-spin rounded-full border-2 border-white/30 border-t-white" />
               ) : (
                 <>
                   Create Account
-                  <FiArrowRight className="w-5 h-5" />
+                  <FiArrowRight className="h-5 w-5" />
                 </>
               )}
             </button>
@@ -218,14 +284,17 @@ export default function RegisterPage() {
             Already have an account?{' '}
             <Link
               to="/login"
-              className="text-indigo-400 hover:text-indigo-300 font-medium transition-colors"
+              className="font-medium text-indigo-400 transition-colors hover:text-indigo-300"
             >
               Sign in
             </Link>
           </p>
         </div>
       </div>
+
+      <div className="relative z-10 w-full max-w-5xl">
+        <BrandFooter compact />
+      </div>
     </div>
   );
 }
-
