@@ -400,36 +400,6 @@ button:disabled {
   }
 }
 
-@media print {
-  @page {
-    margin: 8mm;
-  }
-  body * {
-    visibility: hidden !important;
-  }
-  .invoice-printable,
-  .invoice-printable * {
-    visibility: visible !important;
-  }
-  .invoice-printable {
-    position: fixed !important;
-    inset: 0 auto auto 0 !important;
-    width: 190mm !important;
-    max-width: none !important;
-    max-height: none !important;
-    overflow: visible !important;
-    padding: 0 !important;
-    border: 0 !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-  }
-  .invoice-printable .print\:hidden {
-    display: none !important;
-  }
-  body:has(.invoice-printable.max-w-\[80mm\]) .invoice-printable {
-    width: 72mm !important;
-  }
-}
 /* Input field wrapper */
 .input-wrapper {
   position: relative;
@@ -467,4 +437,220 @@ button:disabled {
 .input-wrapper input::placeholder {
   color: #777;
   opacity: 1;
+}
+/* Cursor: no I-beam or blinking caret outside places you can type */
+body,
+#root {
+  cursor: default;
+  caret-color: transparent;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  cursor: text;
+  caret-color: auto;
+}
+
+button,
+a,
+select,
+summary,
+[role="button"],
+input[type="checkbox"],
+input[type="radio"],
+input[type="file"] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Amounts never push their box wider */
+.fit-amount {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.fit-amount > span {
+  display: inline-block;
+  max-width: none;
+  overflow-wrap: anywhere;
+}
+
+main .grid > * {
+  min-width: 0;
+}
+
+/* Tables become cards on phones */
+@media screen and (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  .responsive-table,
+  .responsive-table tbody,
+  .responsive-table tr {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .responsive-table thead {
+    display: none;
+  }
+
+  .responsive-table tr {
+    padding: 0.5rem 0;
+  }
+
+  .responsive-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    max-width: none !important;
+    padding: 0.35rem 0.75rem !important;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .responsive-table td > * {
+    min-width: 0;
+  }
+
+  .responsive-table td[data-label]::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: #a3a3a3;
+    text-align: left;
+  }
+
+  .responsive-table td[colspan] {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* Bill: on-screen view */
+.bill-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  overflow-y: auto;
+  padding: 0.75rem;
+  background: #000;
+}
+
+.bill-paper {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #000;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.bill-paper h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.bill-center {
+  text-align: center;
+}
+
+.bill-section {
+  margin: 0.75rem 0;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #000;
+}
+
+.bill-item {
+  margin-bottom: 0.4rem;
+}
+
+.bill-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.bill-row > span {
+  min-width: 0;
+}
+
+.bill-row > span:last-child {
+  margin-left: auto;
+  text-align: right;
+}
+
+.bill-total {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.bill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 420px;
+  margin: 0.75rem auto 0;
+}
+
+/* Bill: printing */
+@media print {
+  @page {
+    margin: 6mm;
+  }
+
+  html,
+  body {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  body:has(> .bill-overlay) > *:not(.bill-overlay) {
+    display: none !important;
+  }
+
+  .bill-overlay {
+    position: static;
+    overflow: visible;
+    padding: 0;
+    background: #fff;
+  }
+
+  .bill-paper {
+    max-width: none;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .bill-paper--thermal {
+    width: 72mm;
+    margin: 0;
+    font-size: 12px;
+  }
+
+  .bill-actions {
+    display: none;
+  }
+}
+
+/* Search boxes: keep text clear of the icon */
+.input-modern.pl-11 {
+  padding-left: 2.75rem;
 }

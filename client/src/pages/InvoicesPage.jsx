@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { FiFileText, FiPlus, FiSearch, FiEye, FiTrash2, FiX, FiDollarSign, FiPrinter } from 'react-icons/fi';
+import { FiFileText, FiPlus, FiSearch, FiEye, FiTrash2, FiX, FiDollarSign } from 'react-icons/fi';
 import { invoiceService } from '../services/invoiceService';
 import { customerService } from '../services/customerService';
 import { productService } from '../services/productService';
@@ -8,6 +8,7 @@ import { settingsService } from '../services/settingsService';
 import { paymentService } from '../services/paymentService';
 import { formatCurrency, formatDate, statusStyles, statusLabels } from '../utils/format';
 import BarcodeScanner from '../components/BarcodeScanner';
+import BillViewer from '../components/BillViewer';
 import { lookupBarcode } from '../services/barcodeLookup';
 
 const emptyItem = { product: '', name: '', quantity: 1, price: 0, discount: 0 };
@@ -52,6 +53,14 @@ export default function InvoicesPage() {
     const t = setTimeout(loadInvoices, 300);
     return () => clearTimeout(t);
   }, [loadInvoices]);
+
+  // Shop details are needed when a bill is opened from the list.
+  useEffect(() => {
+    settingsService
+      .get()
+      .then((res) => setSettings(res.data.data))
+      .catch(() => toast.error('Could not load shop settings'));
+  }, []);
 
   const loadFormData = useCallback(async () => {
     try {
@@ -208,10 +217,6 @@ export default function InvoicesPage() {
     }
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
   const { subtotal, discountTotal, tax, grandTotal } = calcTotals();
 
   return (
@@ -257,7 +262,7 @@ export default function InvoicesPage() {
       {/* Table */}
       <div className="glass rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="responsive-table w-full text-sm">
             <thead>
               <tr className="border-b border-slate-700/50 text-left text-slate-500">
                 <th className="px-6 py-4 font-medium">Invoice #</th>
@@ -286,24 +291,24 @@ export default function InvoicesPage() {
               ) : (
                 invoices.map((inv) => (
                   <tr key={inv._id} className="hover:bg-white/5 transition-colors">
-                    <td className="px-6 py-4 font-medium text-indigo-400">{inv.invoiceNumber}</td>
-                    <td className="px-6 py-4 text-white">{inv.customer?.name || '—'}</td>
-                    <td className="px-6 py-4 text-slate-400">{formatDate(inv.invoiceDate)}</td>
-                    <td className="px-6 py-4 text-white font-medium">{formatCurrency(inv.grandTotal)}</td>
-                    <td className="px-6 py-4 text-green-400">{formatCurrency(inv.paidAmount)}</td>
-                    <td className="px-6 py-4">
+                    <td data-label="Invoice" className="px-6 py-4 font-medium text-indigo-400">{inv.invoiceNumber}</td>
+                    <td data-label="Customer" className="px-6 py-4 text-white">{inv.customer?.name || '—'}</td>
+                    <td data-label="Date" className="px-6 py-4 text-slate-400">{formatDate(inv.invoiceDate)}</td>
+                    <td data-label="Total" className="px-6 py-4 text-white font-medium">{formatCurrency(inv.grandTotal)}</td>
+                    <td data-label="Paid" className="px-6 py-4 text-green-400">{formatCurrency(inv.paidAmount)}</td>
+                    <td data-label="Due" className="px-6 py-4">
                       {Number(inv.pendingAmount) > 0 ? (
                         <span className="text-orange-400 font-medium">{formatCurrency(inv.pendingAmount)}</span>
                       ) : (
                         <span className="text-slate-600">—</span>
                       )}
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Status" className="px-6 py-4">
                       <span className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${statusStyles[inv.status]}`}>
                         {statusLabels[inv.status]}
                       </span>
                     </td>
-                    <td className="px-6 py-4">
+                    <td data-label="Actions" className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => setViewInvoice(inv)}
@@ -337,7 +342,7 @@ export default function InvoicesPage() {
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60" onClick={() => setShowCreate(false)} />
-          <div className="relative bg-slate-800 rounded-2xl border border-slate-700/50 w-full max-w-3xl p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+          <div className="relative bg-slate-800 rounded-2xl border border-slate-700/50 w-full max-w-3xl p-4 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-semibold text-white">Create Invoice</h2>
               <button onClick={() => setShowCreate(false)} className="text-slate-500 hover:text-white">
@@ -365,11 +370,11 @@ export default function InvoicesPage() {
                 <label className="block text-sm text-slate-400 mb-1.5">Items</label>
                 <div className="space-y-2">
                   {items.map((item, idx) => (
-                    <div key={idx} className="grid grid-cols-12 gap-2 items-center">
+                    <div key={idx} className="grid grid-cols-2 sm:grid-cols-12 gap-2 items-center">
                       <select
                         value={item.product}
                         onChange={(e) => handleItemChange(idx, 'product', e.target.value)}
-                        className="input-modern col-span-4"
+                        className="input-modern col-span-2 sm:col-span-4"
                       >
                         <option value="">Select product</option>
                         {products.map((p) => (
@@ -380,28 +385,28 @@ export default function InvoicesPage() {
                         value={item.name}
                         onChange={(e) => handleItemChange(idx, 'name', e.target.value)}
                         placeholder="Name"
-                        className="input-modern col-span-3"
+                        className="input-modern col-span-2 sm:col-span-3"
                       />
                       <input
                         type="number"
                         value={item.quantity}
                         onChange={(e) => handleItemChange(idx, 'quantity', e.target.value)}
                         placeholder="Qty"
-                        className="input-modern col-span-1"
+                        className="input-modern sm:col-span-1"
                       />
                       <input
                         type="number"
                         value={item.price}
                         onChange={(e) => handleItemChange(idx, 'price', e.target.value)}
                         placeholder="Price"
-                        className="input-modern col-span-2"
+                        className="input-modern sm:col-span-2"
                       />
                       <input
                         type="number"
                         value={item.discount}
                         onChange={(e) => handleItemChange(idx, 'discount', e.target.value)}
                         placeholder="Disc"
-                        className="input-modern col-span-1"
+                        className="input-modern sm:col-span-1"
                       />
                       <button onClick={() => removeItem(idx)} className="text-slate-500 hover:text-red-400 justify-self-end">
                         <FiX className="w-4 h-4" />
@@ -415,7 +420,7 @@ export default function InvoicesPage() {
               </div>
 
               {/* Totals */}
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-slate-400 mb-1.5">Tax %</label>
                   <input type="number" value={taxPercent} onChange={(e) => setTaxPercent(e.target.value)} className="input-modern" />
@@ -457,86 +462,14 @@ export default function InvoicesPage() {
         </div>
       )}
 
-      {/* View Invoice Modal */}
-      {viewInvoice && !showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/60" onClick={() => setViewInvoice(null)} />
-          <div className={`invoice-printable relative bg-white rounded-2xl w-full ${settings?.printerType === 'thermal80mm' ? 'max-w-[80mm] p-4' : 'max-w-2xl p-8'} shadow-2xl text-slate-900 max-h-[92vh] overflow-y-auto`}>
-            <div className="flex items-start justify-between gap-4 mb-6">
-              <div>
-                <h2 className="text-xl font-bold">{settings?.shopName || 'Shop'}</h2>
-                <p className="text-sm text-slate-500">{settings?.address || ''}</p>
-                <p className="text-sm text-slate-500">PAN: {settings?.panNumber || '—'}</p>
-                {settings?.vatRegistered && <p className="text-sm text-slate-500">VAT No.: {settings?.gstNumber || '—'}</p>}
-                {settings?.businessRegistrationNumber && <p className="text-sm text-slate-500">Reg. No.: {settings.businessRegistrationNumber}</p>}
-                {settings?.businessType && <p className="text-sm text-slate-500">{settings.businessType}</p>}
-                {settings?.phone && <p className="text-sm text-slate-500">Tel: {settings.phone}</p>}
-                <p className="text-sm text-slate-500">{[settings?.municipality, settings?.wardNumber ? `Ward ${settings.wardNumber}` : '', settings?.district, settings?.province].filter(Boolean).join(', ')}</p>
-              </div>
-              <div className="text-right">
-                <p className="text-lg font-bold">{viewInvoice.invoiceNumber}</p>
-                <p className="text-sm text-slate-500">{formatDate(viewInvoice.invoiceDate)}</p>
-                <span className={`inline-block mt-1 px-2.5 py-1 rounded-lg text-xs font-medium border ${statusStyles[viewInvoice.status]} text-slate-900`}>
-                  {statusLabels[viewInvoice.status]}
-                </span>
-              </div>
-            </div>
-
-            <div className="border-t border-b border-slate-200 py-4 my-4">
-              <p className="text-sm font-semibold mb-1">Bill To:</p>
-              <p className="font-medium">{viewInvoice.customer?.name}</p>
-              <p className="text-sm text-slate-500">{viewInvoice.customer?.mobile}</p>
-              {viewInvoice.customer?.address && (
-                <p className="text-sm text-slate-500">{viewInvoice.customer.address}</p>
-              )}
-            </div>
-
-            <table className="w-full text-sm mb-4">
-              <thead>
-                <tr className="border-b border-slate-200 text-left text-slate-500">
-                  <th className="py-2">Item</th>
-                  <th className="py-2 text-right">Qty</th>
-                  <th className="py-2 text-right">Price</th>
-                  <th className="py-2 text-right">Amount</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(viewInvoice.items || []).map((it, i) => (
-                  <tr key={i} className="border-b border-slate-100">
-                    <td className="py-2">{it.name}</td>
-                    <td className="py-2 text-right">{it.quantity}</td>
-                    <td className="py-2 text-right">{formatCurrency(it.price)}</td>
-                    <td className="py-2 text-right font-medium">{formatCurrency(it.price * it.quantity)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            <div className="flex justify-end">
-              <div className="w-64 space-y-1 text-sm">
-                <div className="flex justify-between"><span className="text-slate-500">Subtotal</span><span>{formatCurrency(viewInvoice.subtotal)}</span></div>
-                <div className="flex justify-between"><span className="text-slate-500">Tax</span><span>{formatCurrency(viewInvoice.taxAmount)}</span></div>
-                <div className="flex justify-between font-semibold text-base pt-1 border-t border-slate-200"><span>Total</span><span>{formatCurrency(viewInvoice.grandTotal)}</span></div>
-                <div className="flex justify-between text-green-600"><span>Paid</span><span>{formatCurrency(viewInvoice.paidAmount)}</span></div>
-                <div className="flex justify-between text-orange-600 font-medium"><span>Due</span><span>{formatCurrency(viewInvoice.pendingAmount)}</span></div>
-              </div>
-            </div>
-
-            {viewInvoice.notes && (
-              <p className="mt-4 text-sm text-slate-500">Notes: {viewInvoice.notes}</p>
-            )}
-
-            <div className="flex gap-3 mt-6 print:hidden">
-              <button onClick={() => setViewInvoice(null)} className="btn-secondary flex-1">Close</button>
-              <button onClick={() => { setShowPayment(true); }} className="btn-primary flex-1 flex items-center justify-center gap-2">
-                <FiDollarSign className="w-4 h-4" /> Record Payment
-              </button>
-              <button onClick={handlePrint} className="btn-secondary flex items-center justify-center gap-2">
-                <FiPrinter className="w-4 h-4" /> Print
-              </button>
-            </div>
-          </div>
-        </div>
+      {/* View / print bill */}
+      {viewInvoice && !showCreate && !showPayment && (
+        <BillViewer
+          invoice={viewInvoice}
+          settings={settings}
+          onClose={() => setViewInvoice(null)}
+          onRecordPayment={() => setShowPayment(true)}
+        />
       )}
 
       {/* Payment Modal */}

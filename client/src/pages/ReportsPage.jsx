@@ -1,3 +1,4 @@
+import FitAmount from '../components/FitAmount';
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { FiBarChart2, FiTrendingUp, FiUsers, FiDollarSign, FiClock, FiAlertCircle } from 'react-icons/fi';
@@ -55,11 +56,11 @@ export default function ReportsPage() {
       ) : (
         <>
           {/* Sales Summary Cards */}
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="stat-card">
               <FiTrendingUp className="text-indigo-400 mb-3" />
               <h3 className="text-sm text-slate-500 mb-1">Total Revenue</h3>
-              <p className="text-2xl font-bold text-white">{formatCurrency(summary.totalRevenue)}</p>
+              <FitAmount className="text-2xl font-bold text-white">{formatCurrency(summary.totalRevenue)}</FitAmount>
             </div>
             <div className="stat-card">
               <FiUsers className="text-green-400 mb-3" />
@@ -69,17 +70,17 @@ export default function ReportsPage() {
             <div className="stat-card">
               <FiDollarSign className="text-blue-400 mb-3" />
               <h3 className="text-sm text-slate-500 mb-1">Collected</h3>
-              <p className="text-2xl font-bold text-green-400">{formatCurrency(summary.totalCollected)}</p>
+              <FitAmount className="text-2xl font-bold text-green-400">{formatCurrency(summary.totalCollected)}</FitAmount>
             </div>
             <div className="stat-card">
               <FiAlertCircle className="text-orange-400 mb-3" />
               <h3 className="text-sm text-slate-500 mb-1">Pending</h3>
-              <p className="text-2xl font-bold text-orange-400">{formatCurrency(summary.totalPending)}</p>
+              <FitAmount className="text-2xl font-bold text-orange-400">{formatCurrency(summary.totalPending)}</FitAmount>
             </div>
           </div>
 
           {/* Main Grid */}
-          <div className="grid lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Sales by Status */}
             <div className="glass rounded-2xl p-6">
               <h2 className="text-lg font-semibold text-white mb-6">Sales by Status</h2>
@@ -171,7 +172,7 @@ export default function ReportsPage() {
           <div className="glass rounded-2xl p-6">
             <h2 className="text-lg font-semibold text-white mb-6">Recent Invoices</h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="responsive-table w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-700/50 text-left text-slate-500">
                     <th className="px-4 py-3 font-medium">Invoice #</th>
@@ -184,11 +185,11 @@ export default function ReportsPage() {
                 <tbody className="divide-y divide-slate-800/50">
                   {(sales?.recent || []).map((inv) => (
                     <tr key={inv._id} className="hover:bg-white/5">
-                      <td className="px-4 py-3 font-medium text-indigo-400">{inv.invoiceNumber}</td>
-                      <td className="px-4 py-3 text-white">{inv.customer?.name || '—'}</td>
-                      <td className="px-4 py-3 text-slate-400">{formatDate(inv.invoiceDate)}</td>
-                      <td className="px-4 py-3 text-white">{formatCurrency(inv.grandTotal)}</td>
-                      <td className="px-4 py-3">
+                      <td data-label="Invoice" className="px-4 py-3 font-medium text-indigo-400">{inv.invoiceNumber}</td>
+                      <td data-label="Customer" className="px-4 py-3 text-white">{inv.customer?.name || '—'}</td>
+                      <td data-label="Date" className="px-4 py-3 text-slate-400">{formatDate(inv.invoiceDate)}</td>
+                      <td data-label="Total" className="px-4 py-3 text-white">{formatCurrency(inv.grandTotal)}</td>
+                      <td data-label="Status" className="px-4 py-3">
                         <span className={`px-2.5 py-1 rounded-lg text-xs font-medium border ${statusStyles[inv.status]}`}>
                           {statusLabels[inv.status]}
                         </span>

@@ -128,7 +128,7 @@ export default function CustomersPage() {
       {/* Table */}
       <div className="glass rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="responsive-table w-full text-sm">
             <thead>
               <tr className="border-b border-slate-700/50 text-left text-slate-500">
                 <th className="px-6 py-4 font-medium">Customer</th>
@@ -156,7 +156,7 @@ export default function CustomersPage() {
               ) : (
                 customers.map((c) => (
                   <tr key={c._id} className="hover:bg-white/5 transition-colors">
-                    <td className="px-6 py-4">
+                    <td data-label="Customer" className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div className="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center text-white text-sm font-semibold">
                           {c.name?.charAt(0)?.toUpperCase()}
@@ -167,7 +167,8 @@ export default function CustomersPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-slate-400">
+                    <td data-label="Contact" className="px-6 py-4 text-slate-400">
+                      <div>
                       <p className="flex items-center gap-2">
                         <FiPhone className="w-3.5 h-3.5" /> {c.mobile}
                       </p>
@@ -176,18 +177,19 @@ export default function CustomersPage() {
                           <FiMapPin className="w-3 h-3" /> {c.address}
                         </p>
                       )}
+                      </div>
                     </td>
-                    <td className="px-6 py-4 text-slate-300">{formatCurrency(c.totalPurchased)}</td>
-                    <td className="px-6 py-4 text-green-400">{formatCurrency(c.totalPaid)}</td>
-                    <td className="px-6 py-4">
+                    <td data-label="Purchased" className="px-6 py-4 text-slate-300">{formatCurrency(c.totalPurchased)}</td>
+                    <td data-label="Paid" className="px-6 py-4 text-green-400">{formatCurrency(c.totalPaid)}</td>
+                    <td data-label="Due" className="px-6 py-4">
                       {Number(c.totalDue) > 0 ? (
                         <span className="text-orange-400 font-medium">{formatCurrency(c.totalDue)}</span>
                       ) : (
                         <span className="text-slate-600">—</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-slate-500">{formatDate(c.createdAt)}</td>
-                    <td className="px-6 py-4">
+                    <td data-label="Joined" className="px-6 py-4 text-slate-500">{formatDate(c.createdAt)}</td>
+                    <td data-label="Actions" className="px-6 py-4">
                       <div className="flex items-center justify-end gap-2">
                         <button
                           onClick={() => openEdit(c)}
@@ -215,7 +217,7 @@ export default function CustomersPage() {
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/60" onClick={() => setShowModal(false)} />
-          <div className="relative bg-slate-800 rounded-2xl border border-slate-700/50 w-full max-w-lg p-6 shadow-2xl">
+          <div className="relative bg-slate-800 rounded-2xl border border-slate-700/50 w-full max-w-lg p-4 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-semibold text-white">
                 {editing ? 'Edit Customer' : 'Add Customer'}
@@ -236,7 +238,7 @@ export default function CustomersPage() {
                   placeholder="Customer name"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-slate-400 mb-1.5">Mobile *</label>
                   <input
@@ -268,7 +270,7 @@ export default function CustomersPage() {
                   placeholder="Address"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-slate-400 mb-1.5">GST Number</label>
                   <input

@@ -36,7 +36,12 @@ export const listProducts = async (
 };
 
 export const getProductByBarcode = async (shopId, barcode) => {
-  const product = await Product.findOne({ shop: shopId, barcode: String(barcode).trim(), isActive: true }).populate('category', 'name');
+  const code = String(barcode).trim();
+  // Some scanners read a 12-digit UPC-A as 13 digits with a leading 0.
+  const codes = [code];
+  if (/^\d{12}$/.test(code)) codes.push(`0${code}`);
+  if (/^0\d{12}$/.test(code)) codes.push(code.slice(1));
+  const product = await Product.findOne({ shop: shopId, barcode: { $in: codes }, isActive: true }).populate('category', 'name');
   if (!product) throw new ApiError(404, 'No product with this barcode is registered in this shop');
   return product;
 };

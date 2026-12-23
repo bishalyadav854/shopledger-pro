@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
 import { FiDollarSign, FiSearch } from 'react-icons/fi';
 import { paymentService } from '../services/paymentService';
+import FitAmount from '../components/FitAmount';
 import { formatCurrency, formatDateTime, methodLabels } from '../utils/format';
 
 export default function PaymentsPage() {
@@ -57,7 +58,7 @@ export default function PaymentsPage() {
         </div>
         <div className="glass rounded-xl px-5 py-3">
           <p className="text-xs text-slate-500">Total Collected</p>
-          <p className="text-xl font-bold text-green-400">{formatCurrency(totalCollected)}</p>
+          <FitAmount className="text-xl font-bold text-green-400">{formatCurrency(totalCollected)}</FitAmount>
         </div>
       </div>
 
@@ -75,7 +76,7 @@ export default function PaymentsPage() {
       {/* Table */}
       <div className="glass rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="responsive-table w-full text-sm">
             <thead>
               <tr className="border-b border-slate-700/50 text-left text-slate-500">
                 <th className="px-6 py-4 font-medium">Invoice</th>
@@ -101,15 +102,15 @@ export default function PaymentsPage() {
               ) : (
                 filtered.map((p) => (
                   <tr key={p._id} className="hover:bg-white/5 transition-colors">
-                    <td className="px-6 py-4 font-medium text-indigo-400">{p.invoice?.invoiceNumber || '—'}</td>
-                    <td className="px-6 py-4 text-white">{p.customer?.name || '—'}</td>
-                    <td className="px-6 py-4 text-green-400 font-medium">{formatCurrency(p.amount)}</td>
-                    <td className="px-6 py-4">
+                    <td data-label="Invoice" className="px-6 py-4 font-medium text-indigo-400">{p.invoice?.invoiceNumber || '—'}</td>
+                    <td data-label="Customer" className="px-6 py-4 text-white">{p.customer?.name || '—'}</td>
+                    <td data-label="Amount" className="px-6 py-4 text-green-400 font-medium">{formatCurrency(p.amount)}</td>
+                    <td data-label="Method" className="px-6 py-4">
                       <span className="px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 text-xs font-medium">
                         {methodLabels[p.method] || p.method}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-slate-400">{formatDateTime(p.paymentDate)}</td>
+                    <td data-label="Date" className="px-6 py-4 text-slate-400">{formatDateTime(p.paymentDate)}</td>
                   </tr>
                 ))
               )}

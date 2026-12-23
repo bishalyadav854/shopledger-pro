@@ -87,27 +87,41 @@ export default function ProductsPage() {
     setShowModal(true);
   };
 
+  // Keep whatever is already typed; only fill the empty fields.
+  const fillEmptyFields = (details, barcode) =>
+    setFormData((current) => {
+      const next = { ...current, barcode };
+      Object.entries(details || {}).forEach(([key, value]) => {
+        if (value !== '' && value != null && (next[key] === '' || next[key] == null)) {
+          next[key] = value;
+        }
+      });
+      return next;
+    });
+
   const handleBarcodeScan = async (barcode) => {
+    // Start from a clean form when scanning from the page, not from the modal.
+    if (!showModal) {
+      setEditing(null);
+      setFormData(emptyForm);
+    }
     try {
       const result = await lookupBarcode(barcode);
       if (result.source === 'local') {
-        const p = result.product;
-        setEditing(p._id);
-        setFormData({ name: p.name || '', category: p.category?._id || p.category || '', sku: p.sku || '', barcode: p.barcode || barcode, sellingPrice: p.sellingPrice ?? '', costPrice: p.costPrice ?? '', quantity: p.quantity ?? '', unit: p.unit || 'pcs', lowStockThreshold: p.lowStockThreshold ?? 5 });
-        setShowModal(true);
+        openEdit(result.product);
         toast.success('Existing product found. Details loaded.');
-      } else if (result.source === 'external') {
-        setEditing(null);
-        setFormData((current) => ({ ...current, ...result.product, barcode }));
-        setShowModal(true);
-        toast.success('Catalog details found. Review price and stock before saving.');
-      } else {
-        setEditing(null);
-        setFormData({ ...emptyForm, barcode });
-        setShowModal(true);
-        toast('Barcode not found. Enter product details manually.', { icon: 'ℹ️' });
+        return;
       }
-    } catch (error) { toast.error(error.message || error.response?.data?.message || 'Barcode lookup failed'); }
+      fillEmptyFields(result.product, barcode);
+      setShowModal(true);
+      toast(result.source === 'external'
+        ? 'Name found online. Enter your selling price and stock.'
+        : 'New barcode. Enter name, selling price and stock.', { icon: 'ℹ️' });
+    } catch (error) {
+      fillEmptyFields(null, barcode);
+      setShowModal(true);
+      toast.error(error.response?.data?.message || error.message || 'Barcode lookup failed');
+    }
   };
 
   const handleChange = (e) => {
@@ -118,6 +132,10 @@ export default function ProductsPage() {
     e.preventDefault();
     if (!formData.name || !formData.sellingPrice) {
       toast.error('Name and selling price are required');
+      return;
+    }
+    if (Number(formData.sellingPrice) > 99999999 || Number(formData.costPrice) > 99999999) {
+      toast.error('Price is too large. Check that a barcode was not scanned into it.');
       return;
     }
     setSaving(true);
@@ -181,7 +199,7 @@ export default function ProductsPage() {
           </h1>
           <p className="text-slate-500 mt-1">Manage your inventory and product pricing.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button onClick={() => setShowCatModal(true)} className="btn-secondary flex items-center gap-2">
             <FiPlus className="w-4 h-4" />
             Category
@@ -230,7 +248,7 @@ export default function ProductsPage() {
       {/* Table */}
       <div className="glass rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="responsive-table w-full text-sm">
             <thead>
               <tr className="border-b border-slate-700/50 text-left text-slate-500">
                 <th className="px-6 py-4 font-medium">Product</th>
@@ -260,25 +278,27 @@ export default function ProductsPage() {
                   const isLow = Number(p.quantity) <= Number(p.lowStockThreshold);
                   return (
                     <tr key={p._id} className="hover:bg-white/5 transition-colors">
-                      <td className="px-6 py-4">
-                        <p className="font-medium text-white">{p.name}</p>
-                        {p.barcode && <p className="text-xs text-slate-600">{p.barcode}</p>}
+                      <td data-label="Product" className="px-6 py-4">
+                        <div>
+                          <p className="font-medium text-white">{p.name}</p>
+                          {p.barcode && <p className="text-xs text-slate-600">{p.barcode}</p>}
+                        </div>
                       </td>
-                      <td className="px-6 py-4">
+                      <td data-label="Category" className="px-6 py-4">
                         <span className="px-2 py-1 rounded-lg bg-indigo-500/10 text-indigo-400 text-xs">
                           {p.category?.name || '—'}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-slate-400">{p.sku || '—'}</td>
-                      <td className="px-6 py-4 text-slate-400">{formatCurrency(p.costPrice)}</td>
-                      <td className="px-6 py-4 text-white font-medium">{formatCurrency(p.sellingPrice)}</td>
-                      <td className="px-6 py-4">
+                      <td data-label="SKU" className="px-6 py-4 text-slate-400">{p.sku || '—'}</td>
+                      <td data-label="Cost" className="px-6 py-4 text-slate-400">{formatCurrency(p.costPrice)}</td>
+                      <td data-label="Selling" className="px-6 py-4 text-white font-medium">{formatCurrency(p.sellingPrice)}</td>
+                      <td data-label="Stock" className="px-6 py-4">
                         <span className={`flex items-center gap-1.5 ${isLow ? 'text-orange-400' : 'text-slate-300'}`}>
                           {isLow && <FiAlertTriangle className="w-3.5 h-3.5" />}
                           {p.quantity} {p.unit}
                         </span>
                       </td>
-                      <td className="px-6 py-4">
+                      <td data-label="Actions" className="px-6 py-4">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => openEdit(p)}
@@ -327,7 +347,7 @@ export default function ProductsPage() {
                 <label className="block text-sm text-slate-400 mb-1.5">Barcode</label>
                 <input name="barcode" value={formData.barcode} onChange={handleChange} className="input-modern" placeholder="EAN / UPC / product barcode" />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-slate-400 mb-1.5">Category</label>
                   <select name="category" value={formData.category} onChange={handleChange} className="input-modern">
@@ -342,7 +362,7 @@ export default function ProductsPage() {
                   <input name="sku" value={formData.sku} onChange={handleChange} className="input-modern" placeholder="SKU code" />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-slate-400 mb-1.5">Selling Price *</label>
                   <input name="sellingPrice" type="number" value={formData.sellingPrice} onChange={handleChange} className="input-modern" placeholder="0.00" />
@@ -352,7 +372,7 @@ export default function ProductsPage() {
                   <input name="costPrice" type="number" value={formData.costPrice} onChange={handleChange} className="input-modern" placeholder="0.00" />
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-sm text-slate-400 mb-1.5">Quantity</label>
                   <input name="quantity" type="number" value={formData.quantity} onChange={handleChange} className="input-modern" placeholder="0" />

@@ -1,3 +1,4 @@
+import FitAmount from '../components/FitAmount';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
@@ -110,7 +111,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
@@ -130,14 +131,14 @@ export default function DashboardPage() {
                 </div>
               </div>
               <h3 className="text-sm text-slate-500 mb-1">{card.title}</h3>
-              <p className="text-2xl font-bold text-white">{card.value}</p>
+              <FitAmount className="text-2xl font-bold text-white">{card.value}</FitAmount>
             </div>
           );
         })}
       </div>
 
       {/* Main Content Grid */}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Recent Activity */}
         <div className="glass rounded-2xl p-6">
           <div className="flex items-center justify-between mb-6">
