@@ -11,6 +11,9 @@ import InvoicesPage from './pages/InvoicesPage';
 import PaymentsPage from './pages/PaymentsPage';
 import ReportsPage from './pages/ReportsPage';
 import SettingsPage from './pages/SettingsPage';
+import BillingPage from './pages/BillingPage';
+import BillingReturnPage from './pages/BillingReturnPage';
+import AdminPaymentsPage from './pages/AdminPaymentsPage';
 import MainLayout from './layouts/MainLayout';
 
 function ProtectedRoute({ children }) {
@@ -123,6 +126,36 @@ export default function App() {
           <ProtectedRoute>
             <MainLayout>
               <SettingsPage />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/billing"
+        element={
+          <ProtectedRoute>
+            <MainLayout>
+              <BillingPage />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/billing/:provider/:outcome"
+        element={
+          <ProtectedRoute>
+            <MainLayout>
+              <BillingReturnPage />
+            </MainLayout>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/payments"
+        element={
+          <ProtectedRoute>
+            <MainLayout>
+              <AdminPaymentsPage />
             </MainLayout>
           </ProtectedRoute>
         }

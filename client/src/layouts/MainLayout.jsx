@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logout } from '../store/slices/authSlice';
-import { FiMenu, FiX, FiHome, FiUsers, FiPackage, FiFileText, FiDollarSign, FiBarChart2, FiSettings, FiLogOut, FiBell, FiUser, FiChevronDown, FiGrid, FiShoppingCart, FiAlertTriangle, FiClock } from 'react-icons/fi';
+import { FiMenu, FiX, FiHome, FiUsers, FiPackage, FiFileText, FiDollarSign, FiBarChart2, FiSettings, FiLogOut, FiBell, FiUser, FiChevronDown, FiGrid, FiShoppingCart, FiAlertTriangle, FiClock, FiCreditCard } from 'react-icons/fi';
+import toast from 'react-hot-toast';
+import useBilling from '../hooks/useBilling';
+import useEscapeKey from '../hooks/useEscapeKey';
 import { productService } from '../services/productService';
 import { invoiceService } from '../services/invoiceService';
 import BrandFooter from '../components/BrandFooter';
@@ -15,6 +18,7 @@ const navItems = [
   { path: '/invoices', label: 'Invoices', icon: FiFileText },
   { path: '/payments', label: 'Payments', icon: FiDollarSign },
   { path: '/reports', label: 'Reports', icon: FiBarChart2 },
+  { path: '/billing', label: 'Plan & Billing', icon: FiCreditCard },
   { path: '/settings', label: 'Settings', icon: FiSettings },
 ];
 
@@ -29,12 +33,36 @@ export default function MainLayout({ children }) {
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
 
+  const { status: billing } = useBilling();
+
+  // The server refuses new bills once the free limit is used; send the owner to the plan page.
+  useEffect(() => {
+    const onRequired = () => {
+      toast.error('Your free bills are used. Choose a plan to continue.');
+      navigate('/billing');
+    };
+    window.addEventListener('billing:required', onRequired);
+    return () => window.removeEventListener('billing:required', onRequired);
+  }, [navigate]);
+
+  const pageTitle = navItems.find((item) => item.path === location.pathname)?.label || (location.pathname.startsWith('/admin') ? 'Review payments' : location.pathname.startsWith('/billing') ? 'Plan & Billing' : '');
+
+  // Close the menu after navigating, and on Escape.
+  useEffect(() => { setSidebarOpen(false); }, [location.pathname]);
+  useEscapeKey(() => { setSidebarOpen(false); setNotificationsOpen(false); setProfileOpen(false); }, true);
+
+  // Stop the page behind the menu from scrolling on phones.
+  useEffect(() => {
+    document.body.style.overflow = sidebarOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [sidebarOpen]);
+
   const loadNotifications = useCallback(async () => {
     setNotificationsLoading(true);
     try {
       const [productsRes, invoicesRes] = await Promise.all([productService.getAll({ limit: 200, lowStock: 'true' }), invoiceService.getAll({ limit: 200 })]);
       const lowStock = (productsRes.data.products || []).map((p) => ({ id: `stock-${p._id}`, title: 'Low stock', message: `${p.name}: ${p.quantity} ${p.unit || 'pcs'} left`, path: '/products', icon: 'stock' }));
-      const dues = (invoicesRes.data.invoices || []).filter((i) => ['pending', 'partial'].includes(i.status) && Number(i.pendingAmount) > 0).map((i) => ({ id: `due-${i._id}`, title: 'Payment due', message: `${i.invoiceNumber} · ${i.customer?.name || 'Customer'} · ₹${Number(i.pendingAmount).toFixed(2)}`, path: '/invoices', icon: 'due' }));
+      const dues = (invoicesRes.data.invoices || []).filter((i) => ['pending', 'partial'].includes(i.status) && Number(i.pendingAmount) > 0).map((i) => ({ id: `due-${i._id}`, title: 'Payment due', message: `${i.invoiceNumber} · ${i.customer?.name || 'Customer'} · Rs ${Number(i.pendingAmount).toFixed(2)}`, path: '/invoices', icon: 'due' }));
       setNotifications([...lowStock, ...dues].slice(0, 20));
     } catch (error) { toastNotificationError(error); }
     finally { setNotificationsLoading(false); }
@@ -132,11 +160,11 @@ export default function MainLayout({ children }) {
       )}
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col lg:pl-72">
+      <div className="flex-1 min-w-0 flex flex-col pb-20 lg:pb-0 lg:pl-72">
         {/* Top Header */}
         <header className="sticky top-0 z-30 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800/50">
           <div className="flex items-center justify-between px-4 lg:px-8 py-4">
-            <div className="flex items-center gap-4">
+            <div className="flex min-w-0 items-center gap-3 sm:gap-4">
               <button
                 onClick={() => setSidebarOpen(true)}
                 className="lg:hidden p-2 text-slate-400 hover:text-white transition-colors"
@@ -144,10 +172,24 @@ export default function MainLayout({ children }) {
                 <FiMenu className="w-6 h-6" />
               </button>
               <div className="flex items-center gap-3">
-                <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-slate-800/50 rounded-lg text-xs text-slate-500">
-                  <FiGrid className="w-3.5 h-3.5" />
-                  <span>Billing Module</span>
-                </div>
+                <h2 className="flex min-w-0 items-center gap-2 text-base font-semibold text-white">
+                  <FiGrid className="w-4 h-4 text-slate-500" />
+                  <span className="truncate">{pageTitle || 'ShopLedger'}</span>
+                </h2>
+                {billing && (
+                  <Link
+                    to="/billing"
+                    className={`hidden rounded-full border px-3 py-1 text-xs font-medium sm:inline-flex ${
+                      billing.canCreateBill ? 'border-slate-700 text-slate-300' : 'border-red-500/40 text-red-400'
+                    }`}
+                  >
+                    {billing.subscriptionActive
+                      ? `Pro · until ${new Date(billing.subscriptionUntil).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+                      : billing.canCreateBill
+                        ? `${billing.freeRemaining} free bill${billing.freeRemaining === 1 ? '' : 's'} left`
+                        : 'Upgrade to continue'}
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -214,6 +256,41 @@ export default function MainLayout({ children }) {
         </main>
         <BrandFooter />
       </div>
+
+      {/* Phone bottom bar */}
+      <nav
+        aria-label="Quick navigation"
+        className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-700/50 bg-black/95 backdrop-blur lg:hidden"
+      >
+        {[
+          { path: '/dashboard', label: 'Home', icon: FiHome },
+          { path: '/pos', label: 'POS', icon: FiShoppingCart },
+          { path: '/products', label: 'Products', icon: FiPackage },
+          { path: '/invoices', label: 'Invoices', icon: FiFileText },
+        ].map((item) => {
+          const Icon = item.icon;
+          const active = location.pathname === item.path;
+          return (
+            <Link
+              key={item.path}
+              to={item.path}
+              aria-current={active ? 'page' : undefined}
+              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] ${active ? 'text-white font-semibold' : 'text-slate-500'}`}
+            >
+              <Icon className="h-5 w-5" />
+              {item.label}
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          onClick={() => setSidebarOpen(true)}
+          className="flex flex-col items-center gap-1 py-2.5 text-[11px] text-slate-500"
+        >
+          <FiMenu className="h-5 w-5" />
+          More
+        </button>
+      </nav>
     </div>
   );
 }

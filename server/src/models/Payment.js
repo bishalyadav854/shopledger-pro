@@ -8,7 +8,7 @@ const paymentSchema = new mongoose.Schema(
     amount: { type: Number, required: true, min: 0 },
     method: {
       type: String,
-      enum: ['cash', 'card', 'upi', 'bank_transfer', 'other'],
+      enum: ['cash', 'card', 'upi', 'esewa', 'khalti', 'fonepay', 'bank_transfer', 'other'],
       default: 'cash',
     },
     paymentDate: { type: Date, default: Date.now },

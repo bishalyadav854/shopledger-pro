@@ -25,6 +25,8 @@ const userSchema = new mongoose.Schema(
     passwordResetToken: { type: String, select: false },
     passwordResetExpires: { type: Date, select: false },
     lastLoginAt: { type: Date },
+    billsGenerated: { type: Number, default: 0, min: 0 },
+    subscriptionUntil: { type: Date },
   },
   { timestamps: true }
 );

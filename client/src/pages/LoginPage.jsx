@@ -182,16 +182,6 @@ export default function LoginPage() {
               )}
             </div>
 
-            {/* Forgot Password */}
-            <div className="flex items-center justify-end">
-              <button
-                type="button"
-                className="text-sm text-indigo-400 transition-colors hover:text-indigo-300"
-              >
-                Forgot password?
-              </button>
-            </div>
-
             {/* Submit Button */}
             <button
               type="submit"
@@ -231,18 +221,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Demo credentials hint */}
-        <div className="mt-6 text-center">
-          <p className="text-xs text-slate-600">
-            Demo: Use any registered account or{' '}
-            <Link
-              to="/register"
-              className="text-indigo-500 hover:text-indigo-400"
-            >
-              register new
-            </Link>
-          </p>
-        </div>
       </div>
 
       <div className="relative z-10 w-full max-w-5xl">

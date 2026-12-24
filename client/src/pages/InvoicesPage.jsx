@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { FiFileText, FiPlus, FiSearch, FiEye, FiTrash2, FiX, FiDollarSign } from 'react-icons/fi';
+import { FiFileText, FiPlus, FiSearch, FiEye, FiTrash2, FiX, FiDollarSign, FiDownload } from 'react-icons/fi';
 import { invoiceService } from '../services/invoiceService';
 import { customerService } from '../services/customerService';
 import { productService } from '../services/productService';
@@ -9,6 +9,11 @@ import { paymentService } from '../services/paymentService';
 import { formatCurrency, formatDate, statusStyles, statusLabels } from '../utils/format';
 import BarcodeScanner from '../components/BarcodeScanner';
 import BillViewer from '../components/BillViewer';
+import Pagination from '../components/Pagination';
+import useEscapeKey from '../hooks/useEscapeKey';
+import { downloadCsv } from '../utils/csv';
+
+const PAGE_SIZE = 20;
 import { lookupBarcode } from '../services/barcodeLookup';
 
 const emptyItem = { product: '', name: '', quantity: 1, price: 0, discount: 0 };
@@ -34,20 +39,28 @@ export default function InvoicesPage() {
   const [paidAmount, setPaidAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [saving, setSaving] = useState(false);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
+
+  useEscapeKey(() => setShowCreate(false), showCreate);
+  useEscapeKey(() => setShowPayment(false), showPayment);
 
   const loadInvoices = useCallback(async () => {
     setLoading(true);
     try {
-      const params = { search };
+      const params = { search, page, limit: PAGE_SIZE };
       if (statusFilter) params.status = statusFilter;
       const res = await invoiceService.getAll(params);
       setInvoices(res.data.invoices || []);
+      setPages(res.data.pages || 1);
+      setTotal(res.data.total || 0);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load invoices');
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [search, statusFilter, page]);
 
   useEffect(() => {
     const t = setTimeout(loadInvoices, 300);
@@ -142,25 +155,27 @@ export default function InvoicesPage() {
       subtotal += lineTotal;
       discountTotal += Number(it.discount) || 0;
     });
-    const tax = (subtotal - discountTotal) * ((Number(taxPercent) || 0) / 100);
-    const grandTotal = subtotal - discountTotal + tax;
+    const tax = Math.round((subtotal - discountTotal) * (Number(taxPercent) || 0)) / 100;
+    const grandTotal = Math.round((subtotal - discountTotal + tax) * 100) / 100;
     return { subtotal, discountTotal, tax, grandTotal };
   };
 
   const handleCreateInvoice = async () => {
-    if (!customerId) {
-      toast.error('Select a customer');
-      return;
-    }
     const validItems = items.filter((it) => it.name && Number(it.quantity) > 0);
     if (validItems.length === 0) {
       toast.error('Add at least one item');
       return;
     }
+    // Walk-in sales (no customer) must be paid in full; a balance needs a customer.
+    const walkInPaid = paidAmount === '' ? calcTotals().grandTotal : Number(paidAmount) || 0;
+    if (!customerId && walkInPaid < calcTotals().grandTotal) {
+      toast.error('Select a customer to record a balance, or enter the full amount paid.');
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
-        customer: customerId,
+        customer: customerId || undefined,
         items: validItems.map((it) => ({
           product: it.product || undefined,
           name: it.name,
@@ -169,7 +184,7 @@ export default function InvoicesPage() {
           discount: Number(it.discount) || 0,
         })),
         taxPercent: Number(taxPercent) || 0,
-        paidAmount: Number(paidAmount) || 0,
+        paidAmount: customerId ? Number(paidAmount) || 0 : walkInPaid,
         notes,
       };
       const res = await invoiceService.create(payload);
@@ -217,6 +232,25 @@ export default function InvoicesPage() {
     }
   };
 
+  const exportCsv = async () => {
+    try {
+      const params = { search, limit: 5000 };
+      if (statusFilter) params.status = statusFilter;
+      const res = await invoiceService.getAll(params);
+      const rows = (res.data.invoices || []).map((i) => [
+        i.invoiceNumber, formatDate(i.invoiceDate), i.customer?.name || 'Walk-in',
+        i.grandTotal, i.paidAmount, i.pendingAmount, i.status,
+      ]);
+      downloadCsv('invoices.csv', [
+        ['Invoice', 'Date', 'Customer', 'Total', 'Paid', 'Due', 'Status'],
+        ...rows,
+      ]);
+      toast.success(`Exported ${rows.length} invoices`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Export failed');
+    }
+  };
+
   const { subtotal, discountTotal, tax, grandTotal } = calcTotals();
 
   return (
@@ -230,10 +264,16 @@ export default function InvoicesPage() {
           </h1>
           <p className="text-slate-500 mt-1">Create and manage customer invoices.</p>
         </div>
-        <button onClick={openCreate} className="btn-primary flex items-center gap-2">
-          <FiPlus className="w-4 h-4" />
-          New Invoice
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={exportCsv} className="btn-secondary flex items-center gap-2">
+            <FiDownload className="w-4 h-4" />
+            Export
+          </button>
+          <button onClick={openCreate} className="btn-primary flex items-center gap-2">
+            <FiPlus className="w-4 h-4" />
+            New Invoice
+          </button>
+        </div>
       </div>
 
       {/* Filters */}
@@ -242,14 +282,14 @@ export default function InvoicesPage() {
           <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search invoice number..."
             className="input-modern pl-11"
           />
         </div>
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
+          onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
           className="input-modern sm:w-44"
         >
           <option value="">All Statuses</option>
@@ -338,6 +378,8 @@ export default function InvoicesPage() {
         </div>
       </div>
 
+      <Pagination page={page} pages={pages} total={total} onChange={setPage} />
+
       {/* Create Invoice Modal */}
       {showCreate && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -353,9 +395,9 @@ export default function InvoicesPage() {
             <div className="space-y-4">
               {/* Customer */}
               <div>
-                <label className="block text-sm text-slate-400 mb-1.5">Customer *</label>
+                <label className="block text-sm text-slate-400 mb-1.5">Customer</label>
                 <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className="input-modern">
-                  <option value="">Select customer</option>
+                  <option value="">Walk-in customer (pays in full)</option>
                   {customers.map((c) => (
                     <option key={c._id} value={c._id}>{c.name} ({c.mobile})</option>
                   ))}
@@ -506,7 +548,9 @@ export default function InvoicesPage() {
                 <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className="input-modern">
                   <option value="cash">Cash</option>
                   <option value="card">Card</option>
-                  <option value="upi">UPI</option>
+                  <option value="esewa">eSewa</option>
+                  <option value="khalti">Khalti</option>
+                  <option value="fonepay">Fonepay</option>
                   <option value="bank_transfer">Bank Transfer</option>
                   <option value="other">Other</option>
                 </select>

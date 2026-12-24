@@ -1,11 +1,16 @@
 import { useState, useEffect, useCallback } from 'react';
 import toast from 'react-hot-toast';
-import { FiPackage, FiPlus, FiSearch, FiEdit2, FiTrash2, FiX, FiAlertTriangle } from 'react-icons/fi';
+import { FiPackage, FiPlus, FiSearch, FiEdit2, FiTrash2, FiX, FiAlertTriangle, FiDownload } from 'react-icons/fi';
 import { productService } from '../services/productService';
 import { categoryService } from '../services/categoryService';
 import { formatCurrency } from '../utils/format';
 import BarcodeScanner from '../components/BarcodeScanner';
 import { lookupBarcode } from '../services/barcodeLookup';
+import Pagination from '../components/Pagination';
+import useEscapeKey from '../hooks/useEscapeKey';
+import { downloadCsv } from '../utils/csv';
+
+const PAGE_SIZE = 20;
 
 const emptyForm = {
   name: '',
@@ -25,7 +30,12 @@ export default function ProductsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [lowStockOnly, setLowStockOnly] = useState(
+    () => new URLSearchParams(window.location.search).get('lowStock') === '1'
+  );
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
@@ -36,16 +46,18 @@ export default function ProductsPage() {
   const loadProducts = useCallback(async () => {
     setLoading(true);
     try {
-      const params = { search, lowStock: lowStockOnly ? 'true' : '' };
+      const params = { search, lowStock: lowStockOnly ? 'true' : '', page, limit: PAGE_SIZE };
       if (categoryFilter) params.category = categoryFilter;
       const res = await productService.getAll(params);
       setProducts(res.data.products || []);
+      setPages(res.data.pages || 1);
+      setTotal(res.data.total || 0);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to load products');
     } finally {
       setLoading(false);
     }
-  }, [search, categoryFilter, lowStockOnly]);
+  }, [search, categoryFilter, lowStockOnly, page]);
 
   const loadCategories = useCallback(async () => {
     try {
@@ -64,6 +76,29 @@ export default function ProductsPage() {
     const t = setTimeout(loadProducts, 300);
     return () => clearTimeout(t);
   }, [loadProducts]);
+
+  useEscapeKey(() => setShowModal(false), showModal);
+  useEscapeKey(() => setShowCatModal(false), showCatModal);
+
+  const exportCsv = async () => {
+    try {
+      const params = { search, limit: 5000 };
+      if (lowStockOnly) params.lowStock = 'true';
+      if (categoryFilter) params.category = categoryFilter;
+      const res = await productService.getAll(params);
+      const rows = (res.data.products || []).map((p) => [
+        p.name, p.barcode || '', p.sku || '', p.category?.name || '',
+        p.costPrice, p.sellingPrice, p.quantity, p.unit,
+      ]);
+      downloadCsv('products.csv', [
+        ['Name', 'Barcode', 'SKU', 'Category', 'Cost price', 'Selling price', 'Stock', 'Unit'],
+        ...rows,
+      ]);
+      toast.success(`Exported ${rows.length} products`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Export failed');
+    }
+  };
 
   const openAdd = () => {
     setEditing(null);
@@ -204,6 +239,10 @@ export default function ProductsPage() {
             <FiPlus className="w-4 h-4" />
             Category
           </button>
+          <button onClick={exportCsv} className="btn-secondary flex items-center gap-2">
+            <FiDownload className="w-4 h-4" />
+            Export
+          </button>
           <button onClick={openAdd} className="btn-primary flex items-center gap-2">
             <FiPlus className="w-4 h-4" />
             Add Product
@@ -219,14 +258,14 @@ export default function ProductsPage() {
           <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             placeholder="Search products..."
             className="input-modern pl-11"
           />
         </div>
         <select
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
+          onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}
           className="input-modern sm:w-48"
         >
           <option value="">All Categories</option>
@@ -238,7 +277,7 @@ export default function ProductsPage() {
           <input
             type="checkbox"
             checked={lowStockOnly}
-            onChange={(e) => setLowStockOnly(e.target.checked)}
+            onChange={(e) => { setLowStockOnly(e.target.checked); setPage(1); }}
             className="w-4 h-4 rounded bg-slate-800 border-slate-700"
           />
           Low stock only
@@ -322,6 +361,8 @@ export default function ProductsPage() {
           </table>
         </div>
       </div>
+
+      <Pagination page={page} pages={pages} total={total} onChange={setPage} />
 
       {/* Product Modal */}
       {showModal && (

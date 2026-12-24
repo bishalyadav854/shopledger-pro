@@ -1,328 +1,233 @@
 import { Link } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { FiFileText, FiUsers, FiDollarSign, FiBarChart2, FiShield, FiCloud, FiPrinter, FiSmartphone, FiArrowRight, FiCheckCircle, FiStar, FiTrendingUp, FiGrid } from 'react-icons/fi';
+import {
+  FiArrowRight, FiBarChart2, FiCheck, FiFileText, FiGrid, FiPackage, FiPrinter,
+  FiShoppingCart, FiSmartphone, FiUsers,
+} from 'react-icons/fi';
 import BrandFooter from '../components/BrandFooter';
+import BillPaper from '../components/BillPaper';
+
+// Keep these in step with FREE_BILL_LIMIT and PRICE_PER_MONTH_NPR on the server.
+const FREE_BILLS = 10;
+const PRICE_PER_MONTH = 100;
+
+const sampleShop = {
+  shopName: 'Himal General Store',
+  address: 'New Road, Pokhara',
+  phone: '061-555123',
+  panNumber: '123456789',
+  currency: 'NPR',
+};
+
+const sampleInvoice = {
+  invoiceNumber: 'INV-0042',
+  invoiceDate: '2026-12-20T10:30:00',
+  status: 'paid',
+  items: [
+    { name: 'Basmati Rice 5kg', quantity: 2, price: 1450, discount: 0 },
+    { name: 'Sunflower Oil 1L', quantity: 3, price: 320, discount: 0 },
+    { name: 'Tea 500g', quantity: 1, price: 410, discount: 10 },
+  ],
+  subtotal: 4270,
+  discountTotal: 10,
+  taxPercent: 0,
+  taxAmount: 0,
+  grandTotal: 4260,
+  paidAmount: 4260,
+  pendingAmount: 0,
+  customer: { name: 'Sita Sharma', mobile: '9812345678' },
+};
 
 const features = [
-  {
-    icon: FiFileText,
-    title: 'Smart Invoicing',
-    description: 'Create professional invoices with auto-calculation, discounts, tax support, and multiple payment tracking.',
-    color: 'from-indigo-500 to-purple-600',
-  },
-  {
-    icon: FiUsers,
-    title: 'Customer Management',
-    description: 'Maintain customer ledger, track dues, view purchase history, and manage loyalty points effortlessly.',
-    color: 'from-green-500 to-emerald-600',
-  },
-  {
-    icon: FiDollarSign,
-    title: 'Due & Payment Tracking',
-    description: 'Real-time tracking of pending payments, partial payments, and automated due reminders.',
-    color: 'from-orange-500 to-red-600',
-  },
-  {
-    icon: FiBarChart2,
-    title: 'Reports & Analytics',
-    description: 'Comprehensive sales reports, customer insights, profit analysis, and business performance metrics.',
-    color: 'from-blue-500 to-cyan-600',
-  },
-  {
-    icon: FiPrinter,
-    title: 'Print & PDF Ready',
-    description: 'Print-ready invoices for A4 and thermal printers. Generate PDF invoices with QR codes.',
-    color: 'from-pink-500 to-rose-600',
-  },
-  {
-    icon: FiCloud,
-    title: 'Cloud Sync',
-    description: 'Access your data anywhere, anytime. Automatic cloud backup with secure authentication.',
-    color: 'from-violet-500 to-purple-600',
-  },
+  { icon: FiShoppingCart, title: 'Quick POS', text: 'Scan a barcode or type a name. Saved products add their price automatically.' },
+  { icon: FiFileText, title: 'Proper invoices', text: 'PAN / VAT numbers, discounts, tax and amount in words on every bill.' },
+  { icon: FiUsers, title: 'Customer dues', text: 'Know who owes what. Send a WhatsApp reminder in one tap.' },
+  { icon: FiPackage, title: 'Stock control', text: 'Stock drops with every sale. Low-stock items are flagged for you.' },
+  { icon: FiPrinter, title: 'Print or share', text: 'Show the bill on screen, print on A4 or a thermal roll, or share a PDF.' },
+  { icon: FiBarChart2, title: 'Daily reports', text: 'Sales, collections and best-selling products at a glance.' },
 ];
 
-const stats = [
-  { label: 'Invoices Generated', value: '10K+', icon: FiFileText },
-  { label: 'Active Users', value: '500+', icon: FiUsers },
-  { label: 'Transactions', value: '50K+', icon: FiDollarSign },
-  { label: 'Uptime', value: '99.9%', icon: FiCloud },
+const steps = [
+  ['Add your products', 'Enter name, price and stock once. Add a barcode if you have one.'],
+  ['Make a bill', 'Scan or search items, take payment, save. It takes seconds.'],
+  ['Show, print or share', 'Let the customer see the bill, print it, or send it on WhatsApp.'],
 ];
 
-const testimonials = [
-  {
-    name: 'Rajesh Kumar',
-    role: 'Electronics Shop Owner',
-    content: 'ShopLedger Pro transformed how I manage my business. The due tracking feature alone saved me hours every week.',
-    rating: 5,
-  },
-  {
-    name: 'Priya Sharma',
-    role: 'Fashion Boutique Owner',
-    content: 'The invoicing is super quick and professional. My customers love the digital receipts!',
-    rating: 5,
-  },
-  {
-    name: 'Amit Patel',
-    role: 'Grocery Store Owner',
-    content: 'Best investment for my shop. Customer management and reports help me make better business decisions.',
-    rating: 5,
-  },
+const faqs = [
+  ['What happens after 10 free bills?', `You can still see all your data. To make more bills, pay Rs ${PRICE_PER_MONTH} per month. Pay for several months at once if you like.`],
+  ['How do I pay?', 'eSewa, Khalti, or a bank / QR transfer. Bank and QR payments are activated after we check the transaction.'],
+  ['Does it work on my phone?', 'Yes. Open the site in your phone browser and choose "Add to Home screen" to use it like an app.'],
+  ['Can I print on a thermal printer?', 'Yes. Choose the 80mm option in Settings, then Print on any bill.'],
 ];
 
 export default function HomePage() {
   const { isAuthenticated } = useSelector((state) => state.auth);
+  const cta = isAuthenticated ? '/dashboard' : '/register';
 
   return (
-    <div className="min-h-screen bg-slate-900">
+    <div className="min-h-screen overflow-x-hidden bg-black text-white">
       {/* Navigation */}
-      <nav className="sticky top-0 z-50 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <Link to="/" className="flex items-center gap-3">
-              <img
-               src="/favicon.png"
-               alt="ShopLedger Pro"
-               className="flex items-center justify-between h-16"
-              />
-              <div>
-                <h1 className="text-xl font-bold gradient-text">ShopLedger</h1>
-                <p className="text-xs text-slate-500">Pro</p>
-              </div>
-            </Link>
+      <nav className="safe-top sticky top-0 z-50 border-b border-slate-800/60 bg-black/85 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
+          <Link to="/" className="flex min-w-0 items-center gap-2.5">
+            <img src="/favicon.png" alt="" className="h-10 w-10 shrink-0 rounded-lg object-contain" />
+            <span className="truncate text-base font-bold sm:text-lg">ShopLedger<span className="hidden font-normal text-slate-500 min-[420px]:inline"> Pro</span></span>
+          </Link>
 
-            <div className="flex items-center gap-4">
-              {isAuthenticated ? (
-                <Link
-                  to="/dashboard"
-                  className="btn-primary text-sm flex items-center gap-2"
-                >
-                  <FiGrid className="w-4 h-4" />
-                  Dashboard
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    to="/login"
-                    className="btn-ghost text-sm"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="btn-primary text-sm flex items-center gap-2"
-                  >
-                    Get Started
-                    <FiArrowRight className="w-4 h-4" />
-                  </Link>
-                </>
-              )}
-            </div>
+          <div className="flex shrink-0 items-center gap-2">
+            {isAuthenticated ? (
+              <Link to="/dashboard" className="btn-primary !px-4 !py-2 text-sm">
+                <FiGrid className="h-4 w-4" /> Dashboard
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="btn-ghost !px-3 !py-2 text-sm">Sign in</Link>
+                <Link to="/register" className="btn-primary !px-4 !py-2 text-sm">Start free</Link>
+              </>
+            )}
           </div>
         </div>
       </nav>
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden">
+      {/* Hero */}
+      <header className="relative">
         <div className="hero-gradient absolute inset-0" />
-        <div className="bg-grid absolute inset-0 opacity-30" />
-        
-        {/* Floating elements */}
-        <div className="absolute top-20 left-10 w-20 h-20 bg-indigo-500/10 rounded-full blur-3xl animate-float" />
-        <div className="absolute top-40 right-20 w-32 h-32 bg-green-500/10 rounded-full blur-3xl animate-float-delayed" />
-        <div className="absolute bottom-20 left-1/3 w-24 h-24 bg-purple-500/10 rounded-full blur-3xl animate-float" />
-
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 lg:py-32">
-          <div className="text-center max-w-4xl mx-auto">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-sm font-medium mb-8 animate-fade-in">
-              <FiStar className="w-4 h-4" />
-              Trusted by 500+ Shop Owners
-            </div>
-            
-            <h1 className="text-4xl sm:text-6xl lg:text-7xl font-extrabold leading-tight mb-6 animate-fade-in">
-              <span className="gradient-text">Smart Billing</span>
-              <br />
-              <span className="text-white">For Modern Shopkeepers</span>
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-12 lg:grid-cols-2 lg:gap-12 lg:pb-24 lg:pt-20">
+          <div className="text-center lg:text-left">
+            <p className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-slate-700 px-3.5 py-1.5 text-xs font-medium text-slate-300 lg:mx-0">
+              <FiSmartphone className="h-3.5 w-3.5" /> Made for shops in Nepal
+            </p>
+            <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">
+              Billing that keeps up with your <span className="gradient-text">counter</span>
             </h1>
-            
-            <p className="text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto mb-10 animate-fade-in">
-              The all-in-one billing, customer management, and due tracking system 
-              designed to grow your business. Simple, powerful, and professional.
+            <p className="mx-auto mt-5 max-w-xl text-base text-slate-400 sm:text-lg lg:mx-0">
+              Make bills in seconds, track customer dues and know your stock. Works on your phone, tablet or computer.
             </p>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-slide-up">
-              {isAuthenticated ? (
-                <Link
-                  to="/dashboard"
-                  className="btn-primary text-lg px-8 py-4 flex items-center gap-2"
-                >
-                  Go to Dashboard
-                  <FiArrowRight className="w-5 h-5" />
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    to="/register"
-                    className="btn-primary text-lg px-8 py-4 flex items-center gap-2"
-                  >
-                    Start Free Trial
-                    <FiArrowRight className="w-5 h-5" />
-                  </Link>
-                  <Link
-                    to="/login"
-                    className="btn-secondary text-lg px-8 py-4"
-                  >
-                    Sign In
-                  </Link>
-                </>
+            <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center lg:justify-start">
+              <Link to={cta} className="btn-primary !justify-center !px-8 !py-4 text-base">
+                {isAuthenticated ? 'Go to Dashboard' : `Start free: ${FREE_BILLS} bills on us`}
+                <FiArrowRight className="h-5 w-5" />
+              </Link>
+              {!isAuthenticated && (
+                <a href="#pricing" className="btn-secondary !justify-center !px-8 !py-4 text-base">See pricing</a>
               )}
             </div>
 
-            <div className="mt-12 flex items-center justify-center gap-8 text-sm text-slate-500 animate-fade-in">
-              <span className="flex items-center gap-2">
-                <FiCheckCircle className="text-green-500" />
-                No credit card
-              </span>
-              <span className="flex items-center gap-2">
-                <FiCheckCircle className="text-green-500" />
-                Free setup
-              </span>
-              <span className="flex items-center gap-2">
-                <FiCheckCircle className="text-green-500" />
-                Cancel anytime
-              </span>
-            </div>
+            <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-slate-400 lg:justify-start">
+              {['No card needed', `Then Rs ${PRICE_PER_MONTH}/month`, 'eSewa · Khalti · Bank'].map((item) => (
+                <li key={item} className="flex items-center gap-1.5"><FiCheck className="h-4 w-4 text-green-500" />{item}</li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="mx-auto w-full max-w-[420px]">
+            <p className="mb-2 text-center text-xs uppercase tracking-widest text-slate-500">Sample bill</p>
+            <BillPaper invoice={sampleInvoice} settings={sampleShop} />
           </div>
         </div>
-      </section>
+      </header>
 
-      {/* Stats Section */}
-      <section className="py-16 border-y border-slate-800/50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {stats.map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <div key={stat.label} className="text-center p-6 rounded-2xl glass card-hover">
-                  <Icon className="w-8 h-8 text-indigo-400 mx-auto mb-3" />
-                  <div className="text-3xl font-bold gradient-text mb-1">{stat.value}</div>
-                  <div className="text-sm text-slate-500">{stat.label}</div>
+      {/* Features */}
+      <section id="features" className="border-t border-slate-800/60 px-4 py-16">
+        <div className="mx-auto max-w-6xl">
+          <h2 className="text-center text-3xl font-bold sm:text-4xl">Everything for the daily counter</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-center text-slate-400">Simple tools, no training needed.</p>
+
+          <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map(({ icon: Icon, title, text }) => (
+              <div key={title} className="glass rounded-2xl p-5">
+                <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white/10">
+                  <Icon className="h-5 w-5" />
                 </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section className="py-20" id="features">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              Everything You Need to{' '}
-              <span className="gradient-text">Run Your Shop</span>
-            </h2>
-            <p className="text-lg text-slate-400 max-w-2xl mx-auto">
-              Powerful features designed specifically for shopkeepers and small business owners.
-            </p>
-          </div>
-
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {features.map((feature) => {
-              const Icon = feature.icon;
-              return (
-                <div
-                  key={feature.title}
-                  className="feature-glow p-6 rounded-2xl glass card-hover group"
-                >
-                  <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                    <Icon className="w-6 h-6 text-white" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-white mb-2">{feature.title}</h3>
-                  <p className="text-slate-400 text-sm leading-relaxed">{feature.description}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Testimonials */}
-      <section className="py-20 bg-slate-800/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 text-sm font-medium mb-4">
-              <FiStar className="w-4 h-4" />
-              What Shop Owners Say
-            </div>
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-              Trusted by{' '}
-              <span className="gradient-text">Shop Owners</span> Like You
-            </h2>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-6">
-            {testimonials.map((testimonial) => (
-              <div key={testimonial.name} className="p-6 rounded-2xl glass card-hover">
-                <div className="flex gap-1 mb-4">
-                  {[...Array(testimonial.rating)].map((_, i) => (
-                    <FiStar key={i} className="w-4 h-4 fill-yellow-500 text-yellow-500" />
-                  ))}
-                </div>
-                <p className="text-slate-300 mb-6 italic">"{testimonial.content}"</p>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-semibold text-sm">
-                    {testimonial.name.charAt(0)}
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-white">{testimonial.name}</p>
-                    <p className="text-xs text-slate-500">{testimonial.role}</p>
-                  </div>
-                </div>
+                <h3 className="font-semibold">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-400">{text}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <div className="p-12 rounded-3xl glass border border-indigo-500/20 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-40 h-40 bg-indigo-500/10 rounded-full blur-3xl" />
-            <div className="absolute bottom-0 left-0 w-40 h-40 bg-green-500/10 rounded-full blur-3xl" />
-            
-            <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4 relative">
-              Ready to Transform Your{' '}
-              <span className="gradient-text">Shop Management</span>?
-            </h2>
-            <p className="text-lg text-slate-400 mb-8 max-w-xl mx-auto relative">
-              Join 500+ shop owners who are already using ShopLedger Pro 
-              to streamline their billing and grow their business.
-            </p>
-            {isAuthenticated ? (
-              <Link
-                to="/dashboard"
-                className="btn-primary text-lg px-8 py-4 inline-flex items-center gap-2 relative"
-              >
-                Go to Dashboard
-                <FiArrowRight className="w-5 h-5" />
-              </Link>
-            ) : (
-              <Link
-                to="/register"
-                className="btn-primary text-lg px-8 py-4 inline-flex items-center gap-2 relative"
-              >
-                Get Started Free
-                <FiArrowRight className="w-5 h-5" />
-              </Link>
-            )}
+      {/* How it works */}
+      <section className="border-t border-slate-800/60 bg-slate-900/40 px-4 py-16">
+        <div className="mx-auto max-w-4xl">
+          <h2 className="text-center text-3xl font-bold sm:text-4xl">Start in three steps</h2>
+          <ol className="mt-10 grid gap-4 sm:grid-cols-3">
+            {steps.map(([title, text], index) => (
+              <li key={title} className="rounded-2xl border border-slate-800 p-5">
+                <span className="mb-3 flex h-9 w-9 items-center justify-center rounded-full bg-white text-sm font-bold text-black">{index + 1}</span>
+                <h3 className="font-semibold">{title}</h3>
+                <p className="mt-1.5 text-sm text-slate-400">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Pricing */}
+      <section id="pricing" className="border-t border-slate-800/60 px-4 py-16">
+        <div className="mx-auto max-w-4xl">
+          <h2 className="text-center text-3xl font-bold sm:text-4xl">Simple pricing</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-slate-400">Try it with real customers first. Pay only when it works for you.</p>
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl border border-slate-700 p-6">
+              <p className="text-sm text-slate-400">Free</p>
+              <p className="mt-1 text-4xl font-extrabold">Rs 0</p>
+              <p className="mt-1 text-sm text-slate-500">for your first {FREE_BILLS} bills</p>
+              <ul className="mt-5 space-y-2 text-sm text-slate-300">
+                {['All features included', 'No card needed', 'Your data stays yours'].map((i) => (
+                  <li key={i} className="flex items-center gap-2"><FiCheck className="h-4 w-4 text-green-500" />{i}</li>
+                ))}
+              </ul>
+              <Link to={cta} className="btn-secondary mt-6 w-full !justify-center">Start free</Link>
+            </div>
+
+            <div className="rounded-2xl border-2 border-white p-6">
+              <p className="text-sm text-slate-400">Pro</p>
+              <p className="mt-1 text-4xl font-extrabold">Rs {PRICE_PER_MONTH}<span className="text-base font-normal text-slate-400"> / month</span></p>
+              <p className="mt-1 text-sm text-slate-500">Unlimited bills. Pay for 1, 3, 6 or 12 months.</p>
+              <ul className="mt-5 space-y-2 text-sm text-slate-300">
+                {['Unlimited bills', 'Pay with eSewa or Khalti', 'Bank transfer & QR accepted', 'Plan time adds up if you pay early'].map((i) => (
+                  <li key={i} className="flex items-center gap-2"><FiCheck className="h-4 w-4 text-green-500" />{i}</li>
+                ))}
+              </ul>
+              <Link to={cta} className="btn-primary mt-6 w-full !justify-center">Get started</Link>
+            </div>
           </div>
         </div>
+      </section>
+
+      {/* FAQ */}
+      <section className="border-t border-slate-800/60 bg-slate-900/40 px-4 py-16">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="text-center text-3xl font-bold sm:text-4xl">Questions</h2>
+          <div className="mt-8 divide-y divide-slate-800 rounded-2xl border border-slate-800">
+            {faqs.map(([question, answer]) => (
+              <details key={question} className="group p-5">
+                <summary className="cursor-pointer list-none font-semibold marker:content-none">
+                  <span className="flex items-center justify-between gap-4">
+                    {question}
+                    <span className="text-slate-500 transition group-open:rotate-45">+</span>
+                  </span>
+                </summary>
+                <p className="mt-3 text-sm leading-relaxed text-slate-400">{answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Final call */}
+      <section className="px-4 py-16 text-center">
+        <h2 className="text-3xl font-bold sm:text-4xl">Make your first bill today</h2>
+        <p className="mx-auto mt-3 max-w-md text-slate-400">{FREE_BILLS} bills free. It takes two minutes to set up.</p>
+        <Link to={cta} className="btn-primary mt-7 inline-flex !px-8 !py-4 text-base">
+          {isAuthenticated ? 'Go to Dashboard' : 'Create free account'} <FiArrowRight className="h-5 w-5" />
+        </Link>
       </section>
 
       <BrandFooter />
     </div>
   );
 }
-

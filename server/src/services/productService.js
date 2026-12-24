@@ -11,7 +11,7 @@ export const createProduct = async (shopId, data) => {
     const existing = await Product.findOne({ shop: shopId, sku: data.sku });
     if (existing) throw new ApiError(409, 'A product with this SKU already exists');
   }
-  return Product.create({ shop: shopId, ...data, barcode: barcode || undefined });
+  return Product.create({ shop: shopId, ...data, sku: String(data.sku || '').trim() || undefined, barcode: barcode || undefined });
 };
 
 export const listProducts = async (
@@ -63,7 +63,10 @@ export const updateProduct = async (shopId, id, data) => {
     const existing = await Product.findOne({ shop: shopId, sku: data.sku });
     if (existing) throw new ApiError(409, 'A product with this SKU already exists');
   }
-  Object.assign(product, data, { barcode: barcode || undefined });
+  Object.assign(product, data, {
+    sku: data.sku === undefined ? product.sku : String(data.sku || '').trim() || undefined,
+    barcode: barcode || undefined,
+  });
   await product.save();
   return product;
 };

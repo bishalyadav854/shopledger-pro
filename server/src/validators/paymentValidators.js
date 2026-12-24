@@ -5,6 +5,6 @@ export const paymentRules = [
   body('amount').isFloat({ min: 0.01 }).withMessage('Amount must be greater than 0'),
   body('method')
     .optional()
-    .isIn(['cash', 'card', 'upi', 'bank_transfer', 'other'])
+    .isIn(['cash', 'card', 'upi', 'esewa', 'khalti', 'fonepay', 'bank_transfer', 'other'])
     .withMessage('Invalid payment method'),
 ];

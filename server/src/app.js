@@ -20,6 +20,7 @@ import paymentRoutes from './routes/paymentRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 import dashboardRoutes from './routes/dashboardRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
+import billingRoutes from './routes/billingRoutes.js';
 
 const app = express();
 app.disable('x-powered-by');
@@ -98,6 +99,7 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/billing', billingRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

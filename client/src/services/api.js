@@ -52,6 +52,9 @@ api.interceptors.response.use(
         return Promise.reject(refreshError);
       }
     }
+    if (error.response?.status === 402) {
+      window.dispatchEvent(new Event('billing:required'));
+    }
     return Promise.reject(error);
   }
 );

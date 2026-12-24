@@ -4,6 +4,7 @@ import Product from '../models/Product.js';
 import Counter from '../models/Counter.js';
 import Payment from '../models/Payment.js';
 import Settings from '../models/Settings.js';
+import { consumeBillQuota, releaseBillQuota } from './billingCore.js';
 import { ApiError } from '../utils/ApiError.js';
 import { calculateInvoiceTotals } from '../utils/money.js';
 
@@ -15,7 +16,18 @@ const computeTotals = ({ items, taxPercent }) => {
   }
 };
 
+// Counts the bill against the free limit / plan first; gives it back if the sale fails.
 export const createInvoice = async (shopId, userId, data) => {
+  await consumeBillQuota(shopId);
+  try {
+    return await createInvoiceUnchecked(shopId, userId, data);
+  } catch (error) {
+    await releaseBillQuota(shopId);
+    throw error;
+  }
+};
+
+const createInvoiceUnchecked = async (shopId, userId, data) => {
   let customer = null;
   if (data.customer) {
     customer = await Customer.findOne({ _id: data.customer, shop: shopId });
@@ -48,9 +60,11 @@ export const createInvoice = async (shopId, userId, data) => {
     taxPercent: data.taxPercent ?? settings?.taxPercentDefault ?? 0,
   });
 
-  const paidAmount = Number(data.paidAmount || 0);
-  if (!Number.isFinite(paidAmount) || paidAmount < 0) throw new ApiError(400, 'Paid amount must be a non-negative number');
-  if (paidAmount > grandTotal) throw new ApiError(400, 'Paid amount cannot exceed the invoice total');
+  const requestedPaid = Number(data.paidAmount || 0);
+  if (!Number.isFinite(requestedPaid) || requestedPaid < 0) throw new ApiError(400, 'Paid amount must be a non-negative number');
+  // Allow one cent of rounding difference between browser and server totals.
+  if (requestedPaid > grandTotal + 0.01) throw new ApiError(400, 'Paid amount cannot exceed the invoice total');
+  const paidAmount = Math.min(requestedPaid, grandTotal);
   const pendingAmount = Math.round((grandTotal - paidAmount) * 100) / 100;
   const status = pendingAmount <= 0 ? 'paid' : paidAmount > 0 ? 'partial' : 'pending';
 

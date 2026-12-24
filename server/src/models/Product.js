@@ -17,7 +17,9 @@ const productSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-productSchema.index({ shop: 1, sku: 1 }, { unique: true, sparse: true });
+// Not "sparse": a sparse compound index still indexes products without a SKU (because of `shop`),
+// so a shop could only ever save one product with a blank SKU.
+productSchema.index({ shop: 1, sku: 1 }, { unique: true, partialFilterExpression: { sku: { $type: 'string' } } });
 productSchema.index({ shop: 1, barcode: 1 }, { unique: true, partialFilterExpression: { barcode: { $type: 'string' } } });
 productSchema.index({ name: 'text', sku: 'text', barcode: 'text' });
 

@@ -86,17 +86,12 @@ textarea:focus-visible {
   background-color: #171717 !important;
 }
 
+/* Brand accents are neutral; green / amber / red keep their meaning */
 [class*="text-indigo-"],
 [class*="text-purple-"],
 [class*="text-violet-"],
 [class*="text-blue-"],
-[class*="text-cyan-"],
-[class*="text-green-"],
-[class*="text-emerald-"],
-[class*="text-orange-"],
-[class*="text-amber-"],
-[class*="text-red-"],
-[class*="text-rose-"] {
+[class*="text-cyan-"] {
   color: #ffffff !important;
 }
 
@@ -104,13 +99,7 @@ textarea:focus-visible {
 [class*="border-purple-"],
 [class*="border-violet-"],
 [class*="border-blue-"],
-[class*="border-cyan-"],
-[class*="border-green-"],
-[class*="border-emerald-"],
-[class*="border-orange-"],
-[class*="border-amber-"],
-[class*="border-red-"],
-[class*="border-rose-"] {
+[class*="border-cyan-"] {
   border-color: #262626 !important;
 }
 
@@ -118,13 +107,7 @@ textarea:focus-visible {
 [class*="bg-purple-"],
 [class*="bg-violet-"],
 [class*="bg-blue-"],
-[class*="bg-cyan-"],
-[class*="bg-green-"],
-[class*="bg-emerald-"],
-[class*="bg-orange-"],
-[class*="bg-amber-"],
-[class*="bg-red-"],
-[class*="bg-rose-"] {
+[class*="bg-cyan-"] {
   background-color: #121212 !important;
 }
 
@@ -257,7 +240,6 @@ textarea:focus-visible {
   border: 1px solid transparent;
 }
 
-/* Consistent white hover state, with primary buttons inverting to black */
 a,
 button,
 [role="button"] {
@@ -265,30 +247,32 @@ button,
   transition-duration: 0.18s;
 }
 
-a:hover,
-button:not(:disabled):hover,
-[role="button"]:hover,
-.btn-secondary:hover,
-.btn-ghost:hover {
-  background-color: #ffffff !important;
-  color: #000000 !important;
-  border-color: #ffffff !important;
+/* Hover only where a mouse exists, so phones never get a stuck hover */
+@media (hover: hover) {
+  .btn-secondary:not(:disabled):hover {
+    background-color: #ffffff;
+    color: #000000;
+    border-color: #ffffff;
+  }
+
+  .btn-primary:not(:disabled):hover {
+    background-color: #d4d4d4;
+    border-color: #d4d4d4;
+  }
+
+  .btn-ghost:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+  }
+
+  button:not([class*="btn-"]):not(:disabled):hover {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
 }
 
-a:hover *,
-button:not(:disabled):hover *,
-[role="button"]:hover * {
-  color: #000000 !important;
-}
-
-.btn-primary:hover {
-  background-color: #000000 !important;
-  color: #ffffff !important;
-  border-color: #ffffff !important;
-}
-
-.btn-primary:hover * {
-  color: #ffffff !important;
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 button:disabled {
@@ -308,7 +292,7 @@ button:disabled {
 }
 
 .app-footer a:hover {
-  color: #000000;
+  color: #ffffff;
 }
 
 .auth-shell {
@@ -538,30 +522,136 @@ main .grid > * {
   }
 }
 
-/* Bill: on-screen view */
+/* ---------- Bill (screen, print, shared PDF) ---------- */
 .bill-overlay {
   position: fixed;
   inset: 0;
   z-index: 55;
   overflow-y: auto;
-  padding: 0.75rem;
-  background: #000;
+  padding: 0.75rem 0.75rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  background: #050505;
 }
 
 .bill-paper {
-  max-width: 420px;
+  --ink: #111827;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --soft: #f4f6fa;
+  --accent: #0f2a5f;
+  position: relative;
+  max-width: 440px;
   margin: 0 auto;
-  padding: 1.25rem;
-  border-radius: 0.75rem;
+  overflow: hidden;
+  border-radius: 14px;
   background: #fff;
-  color: #000;
-  font-size: 0.95rem;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: break-word;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
-.bill-paper h2 {
-  font-size: 1.35rem;
+.bill-band {
+  height: 8px;
+  background: linear-gradient(90deg, var(--accent), #2563eb 62%, #f59e0b);
+}
+
+.bill-inner {
+  padding: 20px 18px 18px;
+}
+
+.bill-docbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.bill-date {
+  margin: 4px 0 12px;
+  text-align: right;
+}
+
+.bill-head {
+  display: block;
+}
+
+.bill-brand {
+  display: flex;
+  min-width: 0;
+  gap: 12px;
+}
+
+.bill-logo {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  object-fit: contain;
+}
+
+.bill-shopname {
+  color: var(--accent);
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.bill-small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.bill-ids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-weight: 600;
+}
+
+.bill-doctype {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+}
+
+.bill-no {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.bill-meta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  margin: 16px 0 14px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.bill-meta-right {
+  text-align: right;
+}
+
+.bill-label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.bill-strong {
   font-weight: 700;
 }
 
@@ -569,34 +659,156 @@ main .grid > * {
   text-align: center;
 }
 
-.bill-section {
-  margin: 0.75rem 0;
-  padding-top: 0.75rem;
-  border-top: 1px dashed #000;
+.bill-gap {
+  margin-top: 10px;
 }
 
-.bill-item {
-  margin-bottom: 0.4rem;
+.bill-stamp {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 3px 10px;
+  border: 2px solid currentColor;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.1em;
+  transform: rotate(-4deg);
+}
+
+.bill-stamp--paid { color: #15803d; }
+.bill-stamp--partial { color: #b45309; }
+.bill-stamp--due { color: #b91c1c; }
+
+.bill-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.bill-table th {
+  padding: 6px 4px;
+  border-bottom: 2px solid var(--ink);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.bill-table td {
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.bill-table tr {
+  break-inside: avoid;
+}
+
+.bill-table tbody tr:nth-child(even) td {
+  background: #fafbfd;
+}
+
+.bill-idx {
+  width: 22px;
+  color: var(--muted);
+}
+
+.bill-itemname {
+  min-width: 6em;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.bill-num {
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.bill-currency-note {
+  margin-top: 4px;
+  text-align: right;
+  font-style: italic;
+}
+
+.bill-summary {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.bill-wordstext {
+  font-size: 12.5px;
+  font-style: italic;
+  font-weight: 600;
+}
+
+.bill-totals {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
 }
 
 .bill-row {
   display: flex;
   justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.bill-row > span {
-  min-width: 0;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 13px;
 }
 
 .bill-row > span:last-child {
-  margin-left: auto;
   text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.bill-total {
-  font-size: 1.2rem;
-  font-weight: 700;
+.bill-grand {
+  margin: 6px -12px;
+  padding: 8px 12px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.bill-balance {
+  color: #b91c1c;
+  font-weight: 800;
+}
+
+.bill-foot {
+  margin-top: 18px;
+}
+
+.bill-sign {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 26px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+
+.bill-sign > div {
+  flex: 1;
+}
+
+.bill-line {
+  display: block;
+  margin-bottom: 4px;
+  border-top: 1px solid var(--muted);
+}
+
+.bill-thanks {
+  margin: 14px 0 4px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 800;
+  text-align: center;
 }
 
 .bill-actions {
@@ -604,14 +816,80 @@ main .grid > * {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
-  max-width: 420px;
-  margin: 0.75rem auto 0;
+  max-width: 440px;
+  margin: 0.85rem auto 0;
 }
 
-/* Bill: printing */
+/* Wider layout when exported to PDF / image */
+.bill-export .bill-paper {
+  width: 794px;
+  max-width: none;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 15px;
+}
+
+.bill-export .bill-inner {
+  padding: 32px 36px 28px;
+}
+
+.bill-export .bill-summary,
+.bill-paper--wide .bill-summary {
+  grid-template-columns: 1.1fr 1fr;
+  align-items: start;
+}
+
+@media (min-width: 640px) {
+  .bill-overlay .bill-paper:not(.bill-paper--thermal) {
+    max-width: 720px;
+  }
+
+  .bill-overlay .bill-actions {
+    max-width: 720px;
+  }
+
+  .bill-overlay .bill-inner {
+    padding: 28px 32px 24px;
+  }
+
+  .bill-overlay .bill-summary {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: start;
+  }
+}
+
+/* Small phones: save width for the item names */
+@media (max-width: 420px) {
+  .bill-overlay .bill-inner {
+    padding: 16px 14px 14px;
+  }
+
+  .bill-overlay .bill-idx {
+    display: none;
+  }
+
+  .bill-overlay .bill-table {
+    font-size: 12.5px;
+  }
+}
+
+/* Thermal rolls: narrow, single column */
+.bill-paper--thermal {
+  font-size: 12px;
+}
+
+.bill-paper--thermal .bill-inner {
+  padding: 12px;
+}
+
+.bill-paper--thermal .bill-summary {
+  grid-template-columns: 1fr;
+}
+
+
 @media print {
   @page {
-    margin: 6mm;
+    margin: 8mm;
   }
 
   html,
@@ -633,24 +911,44 @@ main .grid > * {
     background: #fff;
   }
 
-  .bill-paper {
-    max-width: none;
-    padding: 0;
+  .bill-overlay .bill-paper {
+    max-width: 190mm;
+    margin: 0 auto;
     border-radius: 0;
+    box-shadow: none;
   }
 
-  .bill-paper--thermal {
+  .bill-overlay .bill-paper:not(.bill-paper--thermal) .bill-summary {
+    grid-template-columns: 1.1fr 1fr;
+    align-items: start;
+  }
+
+  .bill-overlay .bill-paper--thermal {
     width: 72mm;
+    max-width: 72mm;
     margin: 0;
-    font-size: 12px;
   }
 
   .bill-actions {
-    display: none;
+    display: none !important;
   }
 }
 
-/* Search boxes: keep text clear of the icon */
-.input-modern.pl-11 {
-  padding-left: 2.75rem;
+/* Space for the phone bottom bar */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+/* Anchor links should not hide under the sticky bar */
+html {
+  scroll-padding-top: 4.5rem;
+  scroll-behavior: smooth;
+}
+
+summary::-webkit-details-marker {
+  display: none;
 }

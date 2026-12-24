@@ -8,6 +8,7 @@ import { dashboardService } from '../services/dashboardService';
 import { formatCurrency, formatDate, statusStyles, statusLabels } from '../utils/format';
 
 const quickActions = [
+  { label: 'Quick POS', path: '/pos', icon: FiShoppingCart, color: 'from-green-500 to-emerald-600', wide: true },
   { label: 'New Invoice', path: '/invoices', icon: FiFileText, color: 'from-indigo-500 to-purple-600' },
   { label: 'Add Customer', path: '/customers', icon: FiUsers, color: 'from-green-500 to-emerald-600' },
   { label: 'Add Product', path: '/products', icon: FiShoppingCart, color: 'from-blue-500 to-cyan-600' },
@@ -91,14 +92,14 @@ export default function DashboardPage() {
       </div>
 
       {/* Quick Actions */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {quickActions.map((action) => {
           const Icon = action.icon;
           return (
             <Link
               key={action.label}
               to={action.path}
-              className="glass rounded-2xl p-4 card-hover text-left group"
+              className={`glass rounded-2xl p-4 card-hover text-left group ${action.wide ? 'col-span-2 lg:col-span-1' : ''}`}
             >
               <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${action.color} flex items-center justify-center mb-3 group-hover:scale-110 transition-transform duration-300`}>
                 <Icon className="w-5 h-5 text-white" />
@@ -223,13 +224,13 @@ export default function DashboardPage() {
             </div>
 
             {Number(stats?.lowStockCount) > 0 && (
-              <button className="w-full flex items-center justify-between p-4 rounded-xl bg-orange-500/10 border border-orange-500/20 hover:bg-orange-500/20 transition-colors">
+              <Link to="/products?lowStock=1" className="w-full flex items-center justify-between p-4 rounded-xl bg-orange-500/10 border border-orange-500/20 hover:bg-orange-500/20 transition-colors">
                 <div className="flex items-center gap-3">
                   <FiAlertCircle className="w-5 h-5 text-orange-400" />
                   <span className="text-sm text-orange-300">Low stock items</span>
                 </div>
                 <span className="text-sm font-semibold text-orange-400">{stats.lowStockCount}</span>
-              </button>
+              </Link>
             )}
           </div>
 

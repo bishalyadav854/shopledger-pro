@@ -4,6 +4,7 @@ import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import App from './App';
+import ErrorBoundary from './components/ErrorBoundary';
 import { store } from './store';
 import './index.css';
 
@@ -11,15 +12,17 @@ ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <Provider store={store}>
       <BrowserRouter>
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
         <Toaster
           position="top-right"
           toastOptions={{
             duration: 4000,
             style: {
-              background: '#1e293b',
-              color: '#f8fafc',
-              border: '1px solid rgba(99, 102, 241, 0.2)',
+              background: '#0a0a0a',
+              color: '#ffffff',
+              border: '1px solid #333333',
               borderRadius: '12px',
             },
             success: {

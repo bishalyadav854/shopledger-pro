@@ -18,6 +18,9 @@ import { invoiceService } from '../services/invoiceService';
 import { settingsService } from '../services/settingsService';
 import BarcodeScanner from '../components/BarcodeScanner';
 import BillViewer from '../components/BillViewer';
+import useBilling from '../hooks/useBilling';
+import { refreshBilling } from '../services/billingService';
+import { Link } from 'react-router-dom';
 import FitAmount from '../components/FitAmount';
 
 import {
@@ -55,6 +58,7 @@ const getInvoiceDate = (invoice) =>
 export default function POSPage() {
   const [lastInvoice, setLastInvoice] = useState(null);
 
+  const { status: plan } = useBilling();
   const [items, setItems] = useState([]);
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -115,9 +119,8 @@ export default function POSPage() {
   }, [items]);
 
   const tax = useMemo(() => {
-    return roundMoney(
-      subtotal * (Math.max(0, Number(taxPercent) || 0) / 100)
-    );
+    // Same rounding as the server, so a full payment always matches the total.
+    return Math.round(subtotal * Math.max(0, Number(taxPercent) || 0)) / 100;
   }, [subtotal, taxPercent]);
 
   const total = roundMoney(subtotal + tax);
@@ -468,6 +471,7 @@ export default function POSPage() {
       );
 
       toast.success('Sale saved successfully!');
+      refreshBilling();
 
       // Clear the draft only after the server confirms success.
       setItems([]);
@@ -545,7 +549,7 @@ export default function POSPage() {
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
         <div className="min-w-0">
-          <p className="text-sm text-indigo-300">
+          <p className="text-sm text-slate-400">
             Counter · Walk-in sales
           </p>
 
@@ -568,6 +572,26 @@ export default function POSPage() {
           </FitAmount>
         </div>
       </div>
+
+      {plan && !plan.subscriptionActive && (plan.freeRemaining <= 3) && (
+        <div
+          role="alert"
+          className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3 text-sm ${
+            plan.canCreateBill
+              ? 'border-orange-500/30 bg-orange-500/10 text-orange-300'
+              : 'border-red-500/40 bg-red-500/10 text-red-300'
+          }`}
+        >
+          <span>
+            {plan.canCreateBill
+              ? `Only ${plan.freeRemaining} free bill${plan.freeRemaining === 1 ? '' : 's'} left.`
+              : 'Your free bills are finished. Subscribe to create more.'}
+          </span>
+          <Link to="/billing" className="btn-secondary !py-1.5 !text-xs">
+            {plan.canCreateBill ? 'See plans' : 'Subscribe now'}
+          </Link>
+        </div>
+      )}
 
       {message && (
         <div
@@ -881,9 +905,9 @@ export default function POSPage() {
 
           <button
             type="button"
-            disabled={busy || !items.length}
+            disabled={busy || !items.length || (plan && !plan.canCreateBill)}
             onClick={finishSale}
-            className="w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary w-full !justify-center !py-3.5"
           >
             {busy ? 'Saving sale...' : 'Save sale & create invoice'}
           </button>

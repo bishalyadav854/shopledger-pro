@@ -19,6 +19,12 @@ if (process.env.NODE_ENV === 'production') {
   missing.forEach((key) => console.warn(`Warning: missing env var ${key}. Set it in server/.env`));
 }
 
+const isProd = process.env.NODE_ENV === 'production';
+const esewaMode = (process.env.ESEWA_ENV || 'test').toLowerCase(); // test | live
+const khaltiMode = (process.env.KHALTI_ENV || 'sandbox').toLowerCase(); // sandbox | live
+const emailList = (value) =>
+  String(value || '').split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
+
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   port: Number(process.env.PORT) || 5000,
@@ -37,4 +43,44 @@ export const env = {
     max: Number(process.env.RATE_LIMIT_MAX) || 200,
   },
   uploadDir: process.env.UPLOAD_DIR || 'uploads',
+  platformAdminEmails: emailList(process.env.PLATFORM_ADMIN_EMAILS),
+  billing: {
+    freeBills: Number(process.env.FREE_BILL_LIMIT ?? 10),
+    pricePerMonth: Number(process.env.PRICE_PER_MONTH_NPR ?? 100),
+    months: [1, 3, 6, 12],
+    esewa: {
+      mode: esewaMode,
+      // Test mode only exists outside production: test wallets would otherwise buy real plans for free.
+      enabled: esewaMode === 'live'
+        ? Boolean(process.env.ESEWA_SECRET_KEY && process.env.ESEWA_PRODUCT_CODE)
+        : !isProd,
+      productCode: esewaMode === 'live' ? process.env.ESEWA_PRODUCT_CODE : 'EPAYTEST',
+      secretKey: esewaMode === 'live' ? process.env.ESEWA_SECRET_KEY : '8gBm/:&EnLxrP9',
+      formUrl: esewaMode === 'live'
+        ? 'https://epay.esewa.com.np/api/epay/main/v2/form'
+        : 'https://rc-epay.esewa.com.np/api/epay/main/v2/form',
+      statusUrl: esewaMode === 'live'
+        ? 'https://epay.esewa.com.np/api/epay/transaction/status/'
+        : 'https://rc.esewa.com.np/api/epay/transaction/status/',
+    },
+    khalti: {
+      mode: khaltiMode,
+      enabled: Boolean(process.env.KHALTI_SECRET_KEY) && (khaltiMode === 'live' || !isProd),
+      secretKey: process.env.KHALTI_SECRET_KEY,
+      baseUrl: khaltiMode === 'live' ? 'https://khalti.com/api/v2' : 'https://dev.khalti.com/api/v2',
+    },
+    manual: {
+      bankName: process.env.BANK_NAME || '',
+      accountName: process.env.BANK_ACCOUNT_NAME || '',
+      accountNumber: process.env.BANK_ACCOUNT_NUMBER || '',
+      branch: process.env.BANK_BRANCH || '',
+      qrUrl: process.env.PAYMENT_QR_URL || '',
+      walletNumber: process.env.WALLET_NUMBER || '',
+      supportPhone: process.env.SUPPORT_PHONE || '',
+    },
+  },
 };
+
+env.billing.manual.enabled = Boolean(
+  env.billing.manual.accountNumber || env.billing.manual.qrUrl || env.billing.manual.walletNumber
+);
