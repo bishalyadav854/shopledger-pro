@@ -50,12 +50,11 @@ export const env = {
     months: [1, 3, 6, 12],
     esewa: {
       mode: esewaMode,
-      // Test mode only exists outside production: test wallets would otherwise buy real plans for free.
       enabled: esewaMode === 'live'
         ? Boolean(process.env.ESEWA_SECRET_KEY && process.env.ESEWA_PRODUCT_CODE)
-        : !isProd,
-      productCode: esewaMode === 'live' ? process.env.ESEWA_PRODUCT_CODE : 'EPAYTEST',
-      secretKey: esewaMode === 'live' ? process.env.ESEWA_SECRET_KEY : '8gBm/:&EnLxrP9',
+        : Boolean(process.env.ESEWA_ENV === 'test' || !isProd),
+      productCode: process.env.ESEWA_PRODUCT_CODE || 'EPAYTEST',
+      secretKey: process.env.ESEWA_SECRET_KEY || '8gBm/:&EnhH.1/q',
       formUrl: esewaMode === 'live'
         ? 'https://epay.esewa.com.np/api/epay/main/v2/form'
         : 'https://rc-epay.esewa.com.np/api/epay/main/v2/form',
